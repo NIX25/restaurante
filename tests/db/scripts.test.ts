@@ -1,0 +1,80 @@
+import { PGlite } from '@electric-sql/pglite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { dlgCatalog } from '../../scripts/data/dlg-catalog';
+import { dlgTables, dlgTimedResources, dlgTimerComboRules } from '../../scripts/data/dlg-tables';
+import { CatalogSeeder } from '../../scripts/lib/catalog-seed';
+import type { Executor } from '../../scripts/lib/executor';
+import { MigrationRunner, readMigrations } from '../../scripts/lib/migrations';
+
+// Mismo arranque que tests/db/harness.ts, pero las migraciones las corre el script real.
+const STUBS = `
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+  create schema auth; create table auth.users (id uuid primary key, email text unique);
+  create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
+`;
+
+function pgliteExecutor(
+  db: Pick<PGlite, 'query' | 'exec'> & { transaction?: PGlite['transaction'] },
+): Executor {
+  return {
+    query: async (text, params = []) => (await db.query(text, params)).rows as never,
+    exec: async (text) => {
+      await db.exec(text);
+    },
+    transaction: (fn) =>
+      db.transaction ? db.transaction((tx) => fn(pgliteExecutor(tx))) : fn(pgliteExecutor(db)),
+  };
+}
+
+let pg: PGlite;
+let db: Executor;
+const migrations = readMigrations(
+  new URL('../../supabase/migrations', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'),
+);
+
+beforeAll(async () => {
+  pg = await PGlite.create();
+  await pg.exec(STUBS);
+  db = pgliteExecutor(pg);
+});
+afterAll(() => pg.close());
+
+describe('migraciones', () => {
+  it('aplica todas una vez y la segunda corrida no hace nada', async () => {
+    const runner = new MigrationRunner(db, migrations);
+    expect(await runner.migrate()).toEqual(migrations.map((m) => m.name));
+    expect(await runner.migrate()).toEqual([]);
+    expect((await runner.status()).pending).toEqual([]);
+  });
+
+  it('se niega si una migración aplicada cambió en el repo', async () => {
+    const edited = migrations.map((m, i) => (i === 0 ? { ...m, checksum: 'otro' } : m));
+    await expect(new MigrationRunner(db, edited).migrate()).rejects.toThrow(/cambiaron/);
+  });
+});
+
+describe('semilla de DLG', () => {
+  const data = {
+    catalog: dlgCatalog,
+    tables: dlgTables,
+    timedResources: dlgTimedResources,
+    timerComboRules: dlgTimerComboRules,
+  };
+
+  it('carga menú, combos con sus partes, mesas y billar; no corre dos veces', async () => {
+    await db.query(`select app.create_business($1::jsonb)`, [
+      JSON.stringify({
+        name: 'Donde los Grillos',
+        slug: 'dlg',
+        modules: ['orders', 'prep', 'timer', 'stock'],
+      }),
+    ]);
+    const result = await new CatalogSeeder(db).seed('dlg', data);
+    expect(result).toMatchObject({ combos: 3, tables: 12, timedResources: 2 });
+    const [rule] = await db.query<{ minutes: number }>('select minutes from app.timer_combo_rules');
+    expect(rule?.minutes).toBe(60);
+    const options = await db.query('select 1 from app.combo_choice_options');
+    expect(options).toHaveLength(6);
+    await expect(new CatalogSeeder(db).seed('dlg', data)).rejects.toThrow(/ya tiene productos/);
+  });
+});

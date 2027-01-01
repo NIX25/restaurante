@@ -1,0 +1,38 @@
+import type { SessionView } from '@/contract';
+import { coreSettings } from '../boot/core-settings';
+
+export interface NavEntry {
+  href: string;
+  label: string;
+}
+
+export const TABS_PERMISSION = 'core.tabs.read';
+export const CASH_PERMISSION = 'core.cash.manage';
+/** Administrar el catálogo marca al dueño (y a quien él le dé ese poder en el futuro). */
+export const OWNER_PERMISSION = 'core.catalog.manage';
+
+export function can(session: Pick<SessionView, 'permissions'>, permission: string): boolean {
+  return session.permissions.includes(permission);
+}
+
+/**
+ * Entradas visibles para la sesión: Cuentas con `core.tabs.read` (cocina y barra no la tienen), Caja con
+ * `core.cash.manage` y las del menú de la sesión (el servidor ya filtra módulos activos). Máximo 5.
+ */
+export function navEntries(session: Pick<SessionView, 'permissions' | 'menu'>): NavEntry[] {
+  // Los módulos activos van primero: son la actividad principal del negocio (orders: Mesas).
+  return [
+    ...session.menu.map((m) => ({ href: m.path, label: m.label })),
+    ...(can(session, TABS_PERMISSION) ? [{ href: '/tabs', label: 'Cuentas' }] : []),
+    ...(can(session, CASH_PERMISSION) ? [{ href: '/caja', label: 'Caja' }] : []),
+    ...(can(session, OWNER_PERMISSION) ? [{ href: '/negocio', label: 'Negocio' }] : []),
+  ].slice(0, 5);
+}
+
+/** La caja siempre; el mesero solo si el negocio activó `waiters_collect`. */
+export function canCharge(session: Pick<SessionView, 'permissions' | 'settings'>): boolean {
+  return (
+    can(session, 'core.payments.manage') ||
+    (can(session, 'core.payments.collect') && coreSettings(session).waitersCollect)
+  );
+}
