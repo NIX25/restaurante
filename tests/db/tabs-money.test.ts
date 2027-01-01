@@ -30,7 +30,7 @@ async function product(name: string, price: string, extra: Record<string, unknow
   const created = await biz.owner.call<Product>('product_create', {
     name,
     price,
-    category: 'food',
+    categoryId: biz.categories.food,
     areaId: biz.areas.kitchen,
     isCombo: false,
     trackStock: false,
@@ -52,8 +52,8 @@ beforeAll(async () => {
   waiter = await addStaff(db, biz, 'waiter', 'Mesero');
   await product('Hamburguesa', '40.00');
   await product('Alitas', '45.00');
-  await product('Gallo', '15.00', { category: 'drinks', areaId: biz.areas.bar });
-  await product('Cabro', '15.00', { category: 'drinks', areaId: biz.areas.bar });
+  await product('Gallo', '15.00', { categoryId: biz.categories.drinks, areaId: biz.areas.bar });
+  await product('Cabro', '15.00', { categoryId: biz.categories.drinks, areaId: biz.areas.bar });
   await cashier.call('cash_open', { openingCash: '200.00' });
 });
 afterAll(() => db.close());
@@ -84,7 +84,7 @@ describe('cuentas y pedidos', () => {
       {
         name: 'Cubetazo',
         price: '120.00',
-        category: 'drinks',
+        categoryId: biz.categories.drinks,
         areaId: null,
         isCombo: true,
         trackStock: false,
@@ -321,7 +321,7 @@ describe('jornada', () => {
     const p = await owner.call<Product>('product_create', {
       name: 'Pupusa',
       price: '10.00',
-      category: 'food',
+      categoryId: solo.categories.food,
       areaId: solo.areas.kitchen,
       isCombo: false,
       trackStock: false,

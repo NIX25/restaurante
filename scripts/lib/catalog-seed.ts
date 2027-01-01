@@ -54,22 +54,23 @@ export class CatalogSeeder {
         'select id, name from app.areas where business_id = $1 and active',
         business.id,
       );
+      const categories = await this.#categories(tx, business.id);
       const products = new Map<string, string>();
       for (const p of data.catalog.products) {
         const area = areas.get(p.area);
         if (!area) throw new Error(`Falta el área ${p.area}`);
         const [row] = await tx.query<{ id: string }>(
-          `insert into app.products (business_id, name, price, category, area_id)
+          `insert into app.products (business_id, name, price, category_id, area_id)
            values ($1, $2, $3, $4, $5) returning id`,
-          [business.id, p.name, p.price, p.category, area],
+          [business.id, p.name, p.price, categories[p.category], area],
         );
         products.set(p.name, (row as { id: string }).id);
       }
       for (const combo of data.catalog.combos) {
         const [row] = await tx.query<{ id: string }>(
-          `insert into app.products (business_id, name, price, category, is_combo)
+          `insert into app.products (business_id, name, price, category_id, is_combo)
            values ($1, $2, $3, $4, true) returning id`,
-          [business.id, combo.name, combo.price, combo.category ?? 'food'],
+          [business.id, combo.name, combo.price, categories[combo.category ?? 'food']],
         );
         const comboId = (row as { id: string }).id;
         products.set(combo.name, comboId);
@@ -130,6 +131,28 @@ export class CatalogSeeder {
         timedResources: data.timedResources.length,
       };
     });
+  }
+
+  /** Comida y Bebidas del negocio: las crea si no existen (un alta nueva solo trae "General"). */
+  async #categories(tx: Executor, businessId: string): Promise<Record<'food' | 'drinks', string>> {
+    const ids: Partial<Record<'food' | 'drinks', string>> = {};
+    for (const [key, name, order] of [
+      ['food', 'Comida', 0],
+      ['drinks', 'Bebidas', 1],
+    ] as const) {
+      const [found] = await tx.query<{ id: string }>(
+        'select id from app.product_categories where business_id = $1 and lower(name) = lower($2) and active',
+        [businessId, name],
+      );
+      const [row] = found
+        ? [found]
+        : await tx.query<{ id: string }>(
+            'insert into app.product_categories (business_id, name, sort_order) values ($1, $2, $3) returning id',
+            [businessId, name, order],
+          );
+      ids[key] = (row as { id: string }).id;
+    }
+    return ids as Record<'food' | 'drinks', string>;
   }
 
   async #byName(tx: Executor, query: string, businessId: string): Promise<Map<string, string>> {

@@ -19,19 +19,14 @@ import { BackLink } from '../../layout/BackLink';
 import { activeWebModules } from '../../modules/registry';
 import { parseMoneyInput } from '../cash/money-input';
 import { productGroups } from '../tab/product-groups';
+import { CategorySelect } from './category-select';
 import { ComboChoicesEditor } from './combo-choices-editor';
-import {
-  changes,
-  emptyDraft,
-  validateDraft,
-  type Category,
-  type ProductDraft,
-} from './product-form';
+import { changes, emptyDraft, validateDraft, type ProductDraft } from './product-form';
 
-const categoryOptions = [
-  { value: 'food', label: 'Comida' },
-  { value: 'drinks', label: 'Bebida' },
-];
+/** Con cocina y barra (módulo prep) cada producto dice quién lo prepara; una tienda no lo pregunta. */
+function useNeedsArea(): boolean {
+  return useSession().modules.includes('prep');
+}
 
 const areaOptions = (areas: readonly AreaView[]) =>
   areas.filter((a) => a.active).map((a) => ({ value: a.id, label: a.name }));
@@ -88,7 +83,8 @@ function ProductEditor({
   const { api } = useAuth();
   const [name, setName] = useState(product.name);
   const [price, setPrice] = useState(product.price);
-  const [category, setCategory] = useState(product.category);
+  const needsArea = useNeedsArea();
+  const [categoryId, setCategoryId] = useState(product.categoryId);
   const [areaId, setAreaId] = useState(product.areaId ?? '');
   const [trackStock, setTrackStock] = useState(product.trackStock);
   const parsed = parseMoneyInput(price);
@@ -97,15 +93,15 @@ function ProductEditor({
       {
         name: product.name,
         price: product.price,
-        category: product.category,
+        categoryId: product.categoryId,
         areaId: product.areaId,
         trackStock: product.trackStock,
       },
       {
         name: name.trim(),
         price: parsed ?? product.price,
-        category,
-        ...(product.isCombo ? {} : { areaId, trackStock }),
+        categoryId,
+        ...(product.isCombo ? {} : { trackStock, ...(needsArea ? { areaId } : {}) }),
       },
     );
     if (Object.keys(body).length > 0) await api.patch(`/api/core/products/${product.id}`, body);
@@ -129,13 +125,8 @@ function ProductEditor({
         hint="Las cuentas ya abiertas conservan el precio con que se pidió."
       />
       <div className="grid grid-cols-2 gap-3">
-        <SelectField
-          label="Categoría"
-          options={categoryOptions}
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-        />
-        {!product.isCombo && (
+        <CategorySelect value={categoryId} onChange={setCategoryId} />
+        {!product.isCombo && needsArea && (
           <SelectField
             label="Lo prepara"
             options={areaOptions(areas)}
@@ -182,10 +173,13 @@ function NewProduct({
 }) {
   const { api } = useAuth();
   const { business } = useBusiness();
-  const [draft, setDraft] = useState<ProductDraft>(emptyDraft());
+  const needsArea = useNeedsArea();
+  const stock = useSession().modules.includes('stock');
+  // En una tienda (existencias sin cocina) todo se cuenta: el conteo viene marcado.
+  const [draft, setDraft] = useState<ProductDraft>(emptyDraft('', stock && !needsArea));
   const [pick, setPick] = useState('');
   const [tried, setTried] = useState(false);
-  const { body, errors } = validateDraft(draft);
+  const { body, errors } = validateDraft(draft, { needsArea });
   const shown = tried ? errors : {};
   const options = products.filter((p) => p.active && !p.isCombo);
   const set = (patch: Partial<ProductDraft>) => setDraft((d) => ({ ...d, ...patch }));
@@ -237,11 +231,10 @@ function NewProduct({
           onChange={(e) => set({ price: e.target.value })}
           error={shown.price}
         />
-        <SelectField
-          label="Categoría"
-          options={categoryOptions}
-          value={draft.category}
-          onChange={(e) => set({ category: e.target.value as Category })}
+        <CategorySelect
+          value={draft.categoryId}
+          onChange={(categoryId) => set({ categoryId })}
+          error={shown.categoryId}
         />
       </div>
       {draft.isCombo ? (
@@ -307,18 +300,22 @@ function NewProduct({
             error={shown.choices}
             onChange={(choices) => set({ choices })}
           />
-          <p className="text-sm text-ink-soft">
-            Cada producto del combo va a su área (las alitas a cocina, la cerveza a barra).
-          </p>
+          {needsArea && (
+            <p className="text-sm text-ink-soft">
+              Cada producto del combo va a su área (las alitas a cocina, la cerveza a barra).
+            </p>
+          )}
         </div>
       ) : (
-        <SelectField
-          label="Lo prepara"
-          options={[{ value: '', label: 'Elige un área' }, ...areaOptions(areas)]}
-          value={draft.areaId}
-          onChange={(e) => set({ areaId: e.target.value })}
-          error={shown.areaId}
-        />
+        needsArea && (
+          <SelectField
+            label="Lo prepara"
+            options={[{ value: '', label: 'Elige un área' }, ...areaOptions(areas)]}
+            value={draft.areaId}
+            onChange={(e) => set({ areaId: e.target.value })}
+            error={shown.areaId}
+          />
+        )
       )}
       {!draft.isCombo && (
         <TrackStockToggle

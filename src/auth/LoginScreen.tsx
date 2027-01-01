@@ -73,7 +73,7 @@ export function LoginScreen() {
         <Masthead brand={brand} />
 
         <header className="flex flex-col items-center gap-1 text-center">
-          <h1 className="font-display text-3xl italic leading-tight">
+          <h1 className="font-brand text-4xl italic leading-tight">
             {signup ? 'Crea tu cuenta' : 'Bienvenido'}
           </h1>
           <p className="text-ink-soft">

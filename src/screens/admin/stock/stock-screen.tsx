@@ -11,7 +11,7 @@ import { BackLink } from '../../../layout/BackLink';
 import { can } from '../../../layout/nav';
 import { ItemPanel, type PanelTab } from './item-panel';
 import { CostLine } from './cost-line';
-import { type StockAction } from './stock-form';
+import { stockSections, type StockAction } from './stock-form';
 import { NewSupplyForm } from './supply-form';
 import { weekCloseDay } from './week';
 
@@ -73,12 +73,6 @@ function ItemRow({
     </li>
   );
 }
-
-const sections: { title: string; match: (item: StockItemView) => boolean }[] = [
-  { title: 'Bebidas', match: (i) => i.kind === 'product' && i.category === 'drinks' },
-  { title: 'Comida', match: (i) => i.kind === 'product' && i.category !== 'drinks' },
-  { title: 'Insumos', match: (i) => i.kind === 'supply' },
-];
 
 /** Existencias: bebidas de reventa e insumos; compras, mermas, conteos, cierre y reporte. */
 export function StockScreen() {
@@ -148,13 +142,11 @@ export function StockScreen() {
       )}
       {data?.length === 0 && (
         <p className="text-ink-soft">
-          Todavía no llevas nada. Marca Llevar existencias en una bebida (Negocio, Productos) o
+          Todavía no llevas nada. Marca Llevar existencias en un producto (Negocio, Productos) o
           agrega un insumo.
         </p>
       )}
-      {sections.map(({ title, match }) => {
-        const items = (data ?? []).filter(match);
-        if (items.length === 0) return null;
+      {stockSections(data ?? []).map(({ title, items }) => {
         return (
           <div key={title} className="flex flex-col">
             <h2 className="font-display text-2xl italic">{title}</h2>

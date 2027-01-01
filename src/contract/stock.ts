@@ -13,7 +13,7 @@ export interface StockItemView {
   kind: StockItemKind;
   id: string;
   name: string;
-  /** Producto: food o drinks; insumo: null. */
+  /** Producto: nombre de su categoría (Labiales, Bebidas…); insumo: null. */
   category: string | null;
   /** Unidad en que se cuenta; un producto siempre es `unidad`. */
   unit: SupplyUnit;

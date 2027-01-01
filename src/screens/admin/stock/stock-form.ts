@@ -158,3 +158,22 @@ export function amountText(quantity: number, unit: SupplyUnit): string {
 export function eachText(unit: SupplyUnit): string {
   return unit === 'unidad' ? 'cada una' : `cada ${unitName(unit, 1)}`;
 }
+
+/**
+ * Secciones de Existencias: una por categoría de producto, en el orden en que llegan (el de las
+ * categorías del negocio), y al final los insumos.
+ */
+export function stockSections(
+  items: readonly StockItemView[],
+): { title: string; items: StockItemView[] }[] {
+  const sections = new Map<string, StockItemView[]>();
+  for (const item of items.filter((i) => i.kind === 'product')) {
+    const title = item.category ?? 'Productos';
+    sections.set(title, [...(sections.get(title) ?? []), item]);
+  }
+  const supplies = items.filter((i) => i.kind === 'supply');
+  return [
+    ...[...sections].map(([title, list]) => ({ title, items: list })),
+    ...(supplies.length > 0 ? [{ title: 'Insumos', items: supplies }] : []),
+  ];
+}

@@ -46,7 +46,9 @@ function product(over: Partial<ProductView>): ProductView {
     id: 'p',
     name: 'Gallo',
     price: '13.00',
-    category: 'drinks',
+    categoryId: 'c-drinks',
+    category: 'Bebidas',
+    categorySort: 1,
     areaId: 'a',
     isCombo: false,
     trackStock: false,
@@ -141,18 +143,59 @@ describe('tabLines', () => {
 
 describe('productGroups', () => {
   const products = [
-    product({ id: '1', name: 'Combo Grillo', isCombo: true, category: 'food', areaId: null }),
-    product({ id: '2', name: 'Carne Asada', category: 'food' }),
-    product({ id: '3', name: 'Café frío', category: 'drinks' }),
-    product({ id: '4', name: 'Viejo', category: 'drinks', active: false }),
+    product({
+      id: '1',
+      name: 'Combo Grillo',
+      isCombo: true,
+      categoryId: 'c-food',
+      category: 'Comida',
+      categorySort: 0,
+      areaId: null,
+    }),
+    product({
+      id: '2',
+      name: 'Carne Asada',
+      categoryId: 'c-food',
+      category: 'Comida',
+      categorySort: 0,
+    }),
+    product({
+      id: '3',
+      name: 'Café frío',
+      categoryId: 'c-drinks',
+      category: 'Bebidas',
+      categorySort: 1,
+    }),
+    product({
+      id: '4',
+      name: 'Viejo',
+      categoryId: 'c-drinks',
+      category: 'Bebidas',
+      categorySort: 1,
+      active: false,
+    }),
   ];
 
-  it('splits active products into combos, food and drinks', () => {
+  it('combos primero y luego cada categoría del negocio en su orden', () => {
+    expect(productGroups(products).map((g) => g.label)).toEqual(['Combos', 'Comida', 'Bebidas']);
     expect(productGroups(products).map((g) => g.products.map((p) => p.id))).toEqual([
       ['1'],
       ['2'],
       ['3'],
     ]);
+  });
+
+  it('una tienda sin combos no muestra el grupo de combos', () => {
+    const shop = [
+      product({
+        id: 'l',
+        name: 'Labial 05',
+        categoryId: 'c-lab',
+        category: 'Labiales',
+        categorySort: 0,
+      }),
+    ];
+    expect(productGroups(shop).map((g) => g.label)).toEqual(['Labiales']);
   });
 
   it('searches ignoring case and accents', () => {

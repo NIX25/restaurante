@@ -11,9 +11,8 @@ import { currentMonth, localDate, monthName, monthRange, shiftMonth } from './mo
 import { Block } from './report-block';
 import { ProductRanking, TopExpenses } from './reports-ranking';
 
+// Las categorías llegan con su nombre del negocio; solo los cargos de módulos traen una clave.
 const categoryName: Record<string, string> = {
-  food: 'Comida',
-  drinks: 'Bebidas',
   billiards: 'Billar',
 };
 const methodName: Record<string, string> = {

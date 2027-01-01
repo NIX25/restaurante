@@ -136,6 +136,9 @@ export interface SeededBusiness {
   owner: Caller;
   ownerStaffId: string;
   areas: { kitchen: string; bar: string };
+  /** Categorías de producto: Comida y Bebidas. */
+  categories: { food: string; drinks: string };
+  /** Categoría de gasto (Bebidas). */
   categoryId: string;
 }
 
@@ -147,7 +150,15 @@ export async function seedBusiness(
 ): Promise<SeededBusiness> {
   const [created] = await db.sql<{ r: { businessId: string; ownerStaffId: string; code: string } }>(
     'select app.create_business($1::jsonb) as r',
-    [JSON.stringify({ name: `Negocio ${slug}`, slug, ownerName: `Dueño ${slug}`, modules })],
+    [
+      JSON.stringify({
+        name: `Negocio ${slug}`,
+        slug,
+        ownerName: `Dueño ${slug}`,
+        modules,
+        categories: ['Comida', 'Bebidas'],
+      }),
+    ],
   );
   const { businessId, ownerStaffId, code } = (
     created as { r: { businessId: string; ownerStaffId: string; code: string } }
@@ -156,6 +167,10 @@ export async function seedBusiness(
   await db.as(userId).call('redeem_invitation', { code });
   const areas = await db.sql<{ id: string; name: string }>(
     'select id, name from app.areas where business_id = $1',
+    [businessId],
+  );
+  const productCategories = await db.sql<{ id: string; name: string }>(
+    'select id, name from app.product_categories where business_id = $1',
     [businessId],
   );
   const [category] = await db.sql<{ id: string }>(
@@ -169,6 +184,10 @@ export async function seedBusiness(
     areas: {
       kitchen: areas.find((a) => a.name === 'Cocina')?.id ?? '',
       bar: areas.find((a) => a.name === 'Barra')?.id ?? '',
+    },
+    categories: {
+      food: productCategories.find((c) => c.name === 'Comida')?.id ?? '',
+      drinks: productCategories.find((c) => c.name === 'Bebidas')?.id ?? '',
     },
     categoryId: (category as { id: string }).id,
   };

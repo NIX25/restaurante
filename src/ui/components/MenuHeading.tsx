@@ -11,7 +11,7 @@ export interface MenuHeadingProps {
 export function MenuHeading({ title, note, id }: MenuHeadingProps) {
   return (
     <header className="flex flex-col items-center gap-2 pt-2 pb-3 text-center">
-      <h1 id={id} className="font-display text-3xl italic leading-none md:text-4xl">
+      <h1 id={id} className="font-brand text-3xl italic leading-none md:text-4xl">
         {title}
       </h1>
       <span aria-hidden className="flex w-32 flex-col gap-[3px]">

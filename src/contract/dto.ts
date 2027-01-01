@@ -59,7 +59,12 @@ export interface ProductView {
   id: string;
   name: string;
   price: string;
+  categoryId: string;
+  /** Nombre de la categoría del negocio (Labiales, Comida…). */
   category: string;
+  /** Orden de la categoría en las pantallas. */
+  categorySort: number;
+  /** Quién lo prepara (cocina, barra); null = se entrega directo. */
   areaId: string | null;
   isCombo: boolean;
   trackStock: boolean;
@@ -67,6 +72,14 @@ export interface ProductView {
   comboItems: { productId: string; quantity: number }[];
   /** Partes a elegir al pedir ("5 cervezas, Gallo o Cabro"); el primer producto viene prellenado. */
   comboChoices: ComboChoiceView[];
+}
+
+/** Categoría de producto, propia de cada negocio. */
+export interface CategoryView {
+  id: string;
+  name: string;
+  sortOrder: number;
+  active: boolean;
 }
 
 export interface ComboChoiceView {

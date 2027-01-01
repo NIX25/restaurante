@@ -17,7 +17,7 @@ export function BusinessBrand({ className = 'h-20' }: { className?: string }) {
   return logo ? (
     <img src={asset(logo)} alt={business.name} className={`${className} w-auto`} />
   ) : (
-    <span className="font-display text-3xl italic">{business.name}</span>
+    <span className="font-brand text-3xl italic">{business.name}</span>
   );
 }
 

@@ -68,7 +68,7 @@ describe('contrastRatio', () => {
 describe('resolveBusinessTheme', () => {
   it('returns the defaults for an empty or malformed theme', () => {
     for (const raw of [{}, null, undefined, 'x', 42, []]) {
-      expect(resolveBusinessTheme(raw)).toEqual({ colors: {}, logo: null });
+      expect(resolveBusinessTheme(raw)).toEqual({ colors: {}, logo: null, fonts: 'menu' });
     }
   });
 
@@ -83,6 +83,7 @@ describe('resolveBusinessTheme', () => {
     ).toEqual({
       colors: { accent: '#9A4A28', accentSoft: '#E8A57E', accentWash: '#F0B48C' },
       logo: '/brand/dlg/logo.png',
+      fonts: 'menu',
     });
   });
 
@@ -119,6 +120,32 @@ describe('resolveBusinessTheme', () => {
     expect(resolveBusinessTheme({ fontFamily: 'Comic Sans', css: 'body{}' })).toEqual({
       colors: {},
       logo: null,
+      fonts: 'menu',
     });
+  });
+
+  it('Mala MAKEUP: fondo blanco, tinta negra, carmín y par caligrafía', () => {
+    const theme = resolveBusinessTheme({
+      paper: '#FFFFFF',
+      ink: '#111111',
+      inkSoft: '#5E5758',
+      sand: '#F7E6E7',
+      bark: '#111111',
+      accent: '#B3121D',
+      accentSoft: '#F7E6E7',
+      accentWash: '#FBEFF0',
+      fonts: 'script',
+    });
+    expect(theme.fonts).toBe('script');
+    expect(theme.colors).toMatchObject({ paper: '#FFFFFF', ink: '#111111', accent: '#B3121D' });
+  });
+
+  it('fondo y tinta que no se leen entre sí se descartan juntos', () => {
+    expect(resolveBusinessTheme({ paper: '#FFFFFF', ink: '#EEEEEE' }).colors).toEqual({});
+  });
+
+  it('solo pares de letras de la lista', () => {
+    expect(resolveBusinessTheme({ fonts: 'comic' }).fonts).toBe('menu');
+    expect(resolveBusinessTheme({ fonts: 'constructor' }).fonts).toBe('menu');
   });
 });

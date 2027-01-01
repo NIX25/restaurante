@@ -4,7 +4,7 @@ import { changes, emptyDraft, validateDraft } from '../../src/screens/admin/prod
 describe('validateDraft', () => {
   it('builds a plain product with its area and a normalized price', () => {
     const { body, errors } = validateDraft({
-      ...emptyDraft('drinks'),
+      ...emptyDraft('c-drinks'),
       name: '  Gallo  ',
       price: '13',
       areaId: 'bar',
@@ -13,7 +13,7 @@ describe('validateDraft', () => {
     expect(body).toEqual({
       name: 'Gallo',
       price: '13.00',
-      category: 'drinks',
+      categoryId: 'c-drinks',
       areaId: 'bar',
       isCombo: false,
       trackStock: false,
@@ -22,7 +22,7 @@ describe('validateDraft', () => {
 
   it('builds a combo without area and with its components', () => {
     const { body } = validateDraft({
-      ...emptyDraft(),
+      ...emptyDraft('c-food'),
       name: 'Combo Grillo',
       price: '85,00',
       isCombo: true,
@@ -36,13 +36,25 @@ describe('validateDraft', () => {
     expect(validateDraft(emptyDraft()).errors).toEqual({
       name: 'Escribe el nombre como sale en el menú.',
       price: 'Escribe un precio como 35 o 35.50.',
+      categoryId: 'Elige una categoría o crea una nueva.',
       areaId: 'Elige quién lo prepara.',
     });
-    expect(validateDraft({ ...emptyDraft(), name: 'X', price: '1', isCombo: true }).errors).toEqual(
-      {
-        components: 'Agrega al menos un producto o una parte a elegir.',
-      },
+    expect(
+      validateDraft({ ...emptyDraft('c'), name: 'X', price: '1', isCombo: true }).errors,
+    ).toEqual({
+      components: 'Agrega al menos un producto o una parte a elegir.',
+    });
+  });
+});
+
+describe('validateDraft en una tienda', () => {
+  it('sin cocina no pide área y manda areaId null', () => {
+    const { body, errors } = validateDraft(
+      { ...emptyDraft('c-lab', true), name: 'Labial 05', price: '85' },
+      { needsArea: false },
     );
+    expect(errors).toEqual({});
+    expect(body).toMatchObject({ categoryId: 'c-lab', areaId: null, trackStock: true });
   });
 });
 
@@ -58,7 +70,7 @@ describe('changes', () => {
 describe('validateDraft trackStock', () => {
   it('sends trackStock for a product and never for a combo', () => {
     const product = {
-      ...emptyDraft('drinks'),
+      ...emptyDraft('c-drinks'),
       name: 'Gallo',
       price: '15',
       areaId: 'a',
@@ -75,7 +87,7 @@ describe('validateDraft trackStock', () => {
 });
 
 describe('validateDraft combo choices', () => {
-  const combo = { ...emptyDraft(), name: 'Cubetazo', price: '60', isCombo: true };
+  const combo = { ...emptyDraft('c'), name: 'Cubetazo', price: '60', isCombo: true };
 
   it('builds a combo made only of a choice', () => {
     const body = validateDraft({

@@ -46,10 +46,12 @@ export function AddItems() {
     reload,
   } = useResource('products', (signal) => api.get<ProductView[]>('/api/core/products', { signal }));
   const groups = useMemo(() => productGroups(products ?? [], query), [products, query]);
+  // Sin combos (una tienda) el grupo elegido por defecto no existe: se toma el primero.
+  const activeGroup = groups.some((g) => g.id === group) ? group : (groups[0]?.id ?? '');
   const names = useMemo(() => new Map((products ?? []).map((p) => [p.id, p.name])), [products]);
   const visible = query.trim()
     ? groups.flatMap((g) => g.products)
-    : (groups.find((g) => g.id === group)?.products ?? []);
+    : (groups.find((g) => g.id === activeGroup)?.products ?? []);
   const tabPath = `/tabs/${encodeURIComponent(id)}`;
 
   // Un POST por producto, en orden. Si uno falla, el carrito se queda solo con lo que falta.
@@ -97,11 +99,11 @@ export function AddItems() {
               <li key={g.id}>
                 <button
                   type="button"
-                  aria-pressed={g.id === group}
+                  aria-pressed={g.id === activeGroup}
                   onClick={() => setGroup(g.id)}
                   className={
                     'min-h-11 border-b-2 font-display text-lg italic focus-visible:outline-2 focus-visible:outline-accent ' +
-                    (g.id === group
+                    (g.id === activeGroup
                       ? 'border-accent text-accent'
                       : 'border-transparent text-ink-soft')
                   }

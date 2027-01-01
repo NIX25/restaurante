@@ -38,6 +38,9 @@ const ROUTES: readonly Route[] = [
 
   // Catálogo
   r('GET', '/api/core/areas', () => call('areas_list')),
+  r('GET', '/api/core/categories', () => call('categories_list')),
+  r('POST', '/api/core/categories', (_, __, b) => call('category_create', b)),
+  r('PATCH', '/api/core/categories/:id', ([id], _, b) => call('category_update', { ...b, id })),
   r('GET', '/api/core/products', (_, q) => call('products_list', q)),
   r('POST', '/api/core/products', (_, __, b) => call('product_create', b)),
   r('PATCH', '/api/core/products/:id', ([id], _, b) => call('product_update', { ...b, id })),

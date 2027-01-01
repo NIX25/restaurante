@@ -25,7 +25,7 @@ beforeAll(async () => {
     await biz.owner.call<{ id: string }>('product_create', {
       name: 'Hamburguesa',
       price: '40.00',
-      category: 'food',
+      categoryId: biz.categories.food,
       areaId: biz.areas.kitchen,
       isCombo: false,
       trackStock: false,
@@ -35,7 +35,7 @@ beforeAll(async () => {
     await biz.owner.call<{ id: string }>('product_create', {
       name: 'Gallo',
       price: '15.00',
-      category: 'drinks',
+      categoryId: biz.categories.drinks,
       areaId: biz.areas.bar,
       isCombo: false,
       trackStock: true,
@@ -165,7 +165,7 @@ describe('tiempo (billar)', () => {
     const combo = await biz.owner.call<{ id: string }>('product_create', {
       name: 'Combo Billar',
       price: '80.00',
-      category: 'food',
+      categoryId: biz.categories.food,
       areaId: null,
       isCombo: true,
       trackStock: false,
