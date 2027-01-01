@@ -9,7 +9,7 @@ Unos 15 minutos. Todo lo demás ya está en el repo.
 2. **Authentication → Sign In / Providers → Email**: desactiva **Confirm email**. El correo gratis de
    Supabase manda muy pocos por hora y el personal no podría activar su cuenta. (La seguridad no
    depende de eso: sin código de invitación una cuenta no ve nada.)
-3. **Authentication → URL Configuration**: Site URL `https://<tu-usuario>.github.io/restaurante/` y
+3. **Authentication → URL Configuration**: Site URL `https://<tu-usuario>.github.io/negocios/` y
    agrega `http://127.0.0.1:5180` en Redirect URLs.
 
 ## 2. `.env` local
@@ -42,7 +42,7 @@ en **Negocio → Personal** creas a cada persona y le das su código.
 
 ## 5. Publicar en GitHub Pages (cuando lo apruebes)
 
-1. Crea el repo `restaurante` en GitHub (puede ser privado solo con GitHub Pro; si es gratis, público:
+1. Crea el repo `negocios` en GitHub (puede ser privado solo con GitHub Pro; si es gratis, público:
    el código no tiene secretos).
 2. **Settings → Pages → Source: GitHub Actions**.
 3. **Settings → Secrets and variables → Actions → Variables**: `VITE_SUPABASE_URL` y
