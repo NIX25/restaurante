@@ -45,6 +45,15 @@ beforeAll(async () => {
 });
 afterAll(() => db.close());
 
+describe('estado de la jornada', () => {
+  it('el mesero sabe si la jornada está abierta; cocina no lo consulta', async () => {
+    expect(await waiter.call('shift_status')).toEqual({ open: true });
+    expect(await kitchen.rpc('shift_status')).toMatchObject({ ok: false, error: { status: 403 } });
+    const solo = await seedBusiness(db, 'sinjornada');
+    expect(await solo.owner.call('shift_status')).toEqual({ open: false });
+  });
+});
+
 describe('mesas', () => {
   it('una cuenta por mesa, con el nombre de la mesa; el nombre la sigue si cambia', async () => {
     const table = await biz.owner.call<{ id: string }>('table_create', {

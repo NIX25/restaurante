@@ -27,7 +27,8 @@ function CodeNotice({ name, invitation }: { name: string; invitation: Invitation
       </span>
       <span className="font-display text-3xl tracking-widest">{invitation.code}</span>
       <span className="text-sm text-ink-soft">
-        Dáselo en persona. Crea su cuenta en la app y lo escribe una vez. No se vuelve a mostrar.
+        Dáselo en persona. En la app crea su cuenta con un usuario (o su correo) y una contraseña, y
+        escribe el código una vez. No se vuelve a mostrar.
       </span>
     </div>
   );

@@ -82,12 +82,12 @@ describe('errores', () => {
     expect(toApiError({ code: '42501', message: 'permission denied' }, 401).status).toBe(401);
   });
 
-  it('el login nunca dice si el correo existe', () => {
+  it('el login nunca dice si la cuenta existe', () => {
     expect(authMessage({ code: 'invalid_credentials', status: 400 } as never)).toBe(
-      'Correo o contraseña incorrectos.',
+      'Usuario o contraseña incorrectos.',
     );
     expect(authMessage({ code: 'user_not_found', status: 400 } as never)).toBe(
-      'Correo o contraseña incorrectos.',
+      'Usuario o contraseña incorrectos.',
     );
     expect(authMessage(null)).toBeNull();
   });

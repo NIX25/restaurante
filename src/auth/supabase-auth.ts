@@ -1,5 +1,6 @@
 import type { AuthError, SupabaseClient } from '@supabase/supabase-js';
 import type { AuthOutcome, AuthProvider } from './auth-provider';
+import { toIdentity } from './identity';
 
 const BUSINESS_KEY = 'restaurante.business';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13,12 +14,12 @@ export function authMessage(error: AuthError | null): AuthOutcome {
   if (error.code === 'weak_password')
     return 'La contraseña es muy corta: usa al menos 8 caracteres.';
   if (error.code === 'user_already_exists' || error.code === 'email_exists') {
-    return 'No se pudo crear la cuenta. Si ya tienes una, entra con tu contraseña.';
+    return 'Ese usuario o correo ya tiene cuenta. Si es tuya, entra con tu contraseña; si no, elige otro.';
   }
   if (error.status === 0 || error.name === 'AuthRetryableFetchError') {
     return 'No hay conexión. Revisa la red y vuelve a intentar.';
   }
-  return 'Correo o contraseña incorrectos.';
+  return 'Usuario o contraseña incorrectos.';
 }
 
 export class SupabaseAuth implements AuthProvider {
@@ -47,18 +48,27 @@ export class SupabaseAuth implements AuthProvider {
   userId = (): string | null => this.#userId;
   current = (): string | null => this.#business;
 
-  async signIn(email: string, password: string): Promise<AuthOutcome> {
-    const { error } = await this.#client.auth.signInWithPassword({ email: email.trim(), password });
+  /** `login`: nombre de usuario o correo. */
+  async signIn(login: string, password: string): Promise<AuthOutcome> {
+    const identity = toIdentity(login);
+    if (!identity.ok) return identity.message;
+    const { error } = await this.#client.auth.signInWithPassword({
+      email: identity.email,
+      password,
+    });
     return authMessage(error);
   }
 
-  async signUp(email: string, password: string): Promise<AuthOutcome> {
-    const { data, error } = await this.#client.auth.signUp({ email: email.trim(), password });
+  async signUp(login: string, password: string): Promise<AuthOutcome> {
+    const identity = toIdentity(login);
+    if (!identity.ok) return identity.message;
+    const { data, error } = await this.#client.auth.signUp({ email: identity.email, password });
     if (error) return authMessage(error);
-    // Con la confirmación de correo activa no hay sesión hasta abrir el enlace.
-    return data.session
-      ? null
-      : 'Te enviamos un correo: abre el enlace para activar tu cuenta y luego entra.';
+    if (data.session) return null;
+    // Sin sesión = el proyecto exige confirmar por correo; un usuario sin correo nunca podría.
+    return identity.kind === 'email'
+      ? 'Te enviamos un correo: abre el enlace para activar tu cuenta y luego entra.'
+      : 'La cuenta no se pudo activar sin correo. Pide al dueño que revise la configuración.';
   }
 
   async signOut(): Promise<void> {

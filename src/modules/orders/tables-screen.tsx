@@ -2,7 +2,7 @@ import type { TabView } from '@/contract';
 import type { TableView } from '@/contract/orders';
 import { Button, MenuHeading, ThumbBar, ThumbButton, formatMoney } from '@/ui';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { errorMessage } from '../../api/error-messages';
 import { useAction } from '../../api/use-action';
 import { useResource } from '../../api/use-resource';
@@ -93,6 +93,21 @@ function TableSquare({
   );
 }
 
+/** Sin jornada abierta no se ocupan mesas: se dice arriba, antes de intentarlo. */
+function ShiftClosedNotice({ canOpenShift }: { canOpenShift: boolean }) {
+  return (
+    <div role="status" className="flex flex-col items-start gap-2 bg-danger-wash p-4">
+      <p className="font-bold text-danger">La caja no ha abierto la jornada.</p>
+      <p className="text-sm text-ink">Hasta que la abra no se pueden ocupar mesas.</p>
+      {canOpenShift && (
+        <Link to="/caja" className="font-bold text-accent underline underline-offset-4">
+          Abrir la jornada en Caja
+        </Link>
+      )}
+    </div>
+  );
+}
+
 /** Pantalla de inicio del mesero (plan 06): cada mesa como un cuadro con su estado. */
 export function TablesScreen() {
   const { api } = useAuth();
@@ -103,17 +118,29 @@ export function TablesScreen() {
   const { data, error, reload } = useResource('orders:tables', (signal) =>
     api.get<TableView[]>('/api/orders/tables', { signal }),
   );
+  const shift = useResource('orders:shift', (signal) =>
+    api.get<{ open: boolean }>('/api/core/cash-closures/status', { signal }),
+  );
+  const reloadShift = shift.reload;
   useOnChange(['tables', 'tabs', 'timer'], reload);
+  useOnChange(['cash'], reloadShift);
   useEffect(() => {
     const id = setInterval(reload, REFRESH_MS);
     return () => clearInterval(id);
   }, [reload]);
 
   const occupy = useAction(async (table: TableView) => {
-    const tab = await api.post<TabView>(`/api/orders/tables/${table.id}/open`);
-    navigate(`/tabs/${tab.id}/agregar`, { state: { label: table.label } });
+    try {
+      const tab = await api.post<TabView>(`/api/orders/tables/${table.id}/open`);
+      navigate(`/tabs/${tab.id}/agregar`, { state: { label: table.label } });
+    } finally {
+      // Si falló porque la jornada se cerró o la mesa se ocupó, la pantalla se pone al día.
+      reload();
+      reloadShift();
+    }
   });
-  const canOpen = can(session, 'core.tabs.open');
+  const shiftClosed = shift.data?.open === false;
+  const canOpen = can(session, 'core.tabs.open') && !shiftClosed;
   const zones = zonesOf(data ?? []);
   const free = zones.reduce((n, z) => n + z.free, 0);
   const total = data?.length ?? 0;
@@ -137,6 +164,8 @@ export function TablesScreen() {
         title="Mesas"
         note={data ? `${free} de ${total} libres` : 'Cargando mesas…'}
       />
+
+      {shiftClosed && <ShiftClosedNotice canOpenShift={can(session, 'core.cash.manage')} />}
 
       {error ? (
         <div role="alert" className="flex flex-col items-start gap-3 bg-danger-wash p-4">
@@ -180,14 +209,8 @@ export function TablesScreen() {
         ))
       )}
 
-      {occupy.error && (
-        <p role="alert" className="font-bold text-danger">
-          {occupy.error}
-        </p>
-      )}
-
       {selected && (
-        <ThumbBar>
+        <ThumbBar notice={occupy.error}>
           <ThumbButton onClick={() => setSelected(null)} disabled={occupy.pending}>
             Cancelar
           </ThumbButton>

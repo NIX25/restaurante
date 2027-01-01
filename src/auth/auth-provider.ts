@@ -13,8 +13,9 @@ export interface AuthProvider extends BusinessSelection {
   /** Espera a leer la sesión guardada (al abrir la app). */
   ready(): Promise<void>;
   userId(): string | null;
-  signIn(email: string, password: string): Promise<AuthOutcome>;
-  signUp(email: string, password: string): Promise<AuthOutcome>;
+  /** `login`: nombre de usuario (sin correo) o correo. */
+  signIn(login: string, password: string): Promise<AuthOutcome>;
+  signUp(login: string, password: string): Promise<AuthOutcome>;
   signOut(): Promise<void>;
   /** Negocio elegido por quien trabaja en varios; se recuerda en este dispositivo. */
   chooseBusiness(id: string | null): void;

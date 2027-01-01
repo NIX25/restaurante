@@ -69,6 +69,7 @@ const ROUTES: readonly Route[] = [
 
   // Jornada y gastos
   r('GET', '/api/core/cash-closures/current', () => call('cash_current')),
+  r('GET', '/api/core/cash-closures/status', () => call('shift_status')),
   r('GET', '/api/core/cash-closures', (_, q) => call('cash_closures_list', q)),
   r('POST', '/api/core/cash-closures', (_, __, b) => call('cash_open', b)),
   r('POST', '/api/core/cash-closures/:id/close', ([id], _, b) => call('cash_close', { ...b, id })),
