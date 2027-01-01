@@ -5,8 +5,14 @@ import { toIdentity } from './identity';
 const BUSINESS_KEY = 'restaurante.business';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Mensajes genéricos: nunca decir si un correo existe o no. */
-export function authMessage(error: AuthError | null): AuthOutcome {
+/**
+ * Mensajes para la pantalla. Al entrar, nunca se dice si la cuenta existe. Al crear cuenta, un fallo
+ * que no es de la persona (configuración, servidor) se dice como tal, con su código para soporte.
+ */
+export function authMessage(
+  error: AuthError | null,
+  mode: 'signin' | 'signup' = 'signin',
+): AuthOutcome {
   if (!error) return null;
   if (error.status === 429 || error.code === 'over_request_rate_limit') {
     return 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
@@ -18,6 +24,12 @@ export function authMessage(error: AuthError | null): AuthOutcome {
   }
   if (error.status === 0 || error.name === 'AuthRetryableFetchError') {
     return 'No hay conexión. Revisa la red y vuelve a intentar.';
+  }
+  if (error.code === 'email_address_invalid') {
+    return 'Ese usuario no se puede usar. Prueba con otro (solo letras, números y . - _).';
+  }
+  if (mode === 'signup' || (error.status ?? 0) >= 500) {
+    return `No se pudo crear la cuenta por un problema del servidor. Avisa a quien administra la app (código: ${error.code ?? error.status ?? 'desconocido'}).`;
   }
   return 'Usuario o contraseña incorrectos.';
 }
@@ -63,7 +75,7 @@ export class SupabaseAuth implements AuthProvider {
     const identity = toIdentity(login);
     if (!identity.ok) return identity.message;
     const { data, error } = await this.#client.auth.signUp({ email: identity.email, password });
-    if (error) return authMessage(error);
+    if (error) return authMessage(error, 'signup');
     if (data.session) return null;
     // Sin sesión = el proyecto exige confirmar por correo; un usuario sin correo nunca podría.
     return identity.kind === 'email'

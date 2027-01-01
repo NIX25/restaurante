@@ -91,6 +91,15 @@ describe('errores', () => {
     );
     expect(authMessage(null)).toBeNull();
   });
+
+  it('al crear cuenta, un fallo del servidor se dice como tal y con su código', () => {
+    expect(authMessage({ code: 'unexpected_failure', status: 500 } as never, 'signup')).toMatch(
+      /problema del servidor.*unexpected_failure/,
+    );
+    expect(authMessage({ code: 'email_address_invalid', status: 400 } as never, 'signup')).toMatch(
+      /no se puede usar/,
+    );
+  });
 });
 
 describe('adaptador', () => {
