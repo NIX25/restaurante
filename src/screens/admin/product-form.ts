@@ -64,11 +64,14 @@ function choicesProblem(choices: readonly ChoiceDraft[]): string | undefined {
 /** `needsArea`: el negocio tiene cocina y barra (módulo prep): todo producto dice quién lo prepara. */
 export function validateDraft(
   draft: ProductDraft,
-  { needsArea = true }: { needsArea?: boolean } = {},
+  { needsArea = true, shop = false }: { needsArea?: boolean; shop?: boolean } = {},
 ): { body?: NewProductBody; errors: DraftErrors } {
   const errors: DraftErrors = {};
   const name = draft.name.trim();
-  if (name.length === 0) errors.name = 'Escribe el nombre como sale en el menú.';
+  if (name.length === 0)
+    errors.name = shop
+      ? 'Escribe el nombre del producto.'
+      : 'Escribe el nombre como sale en el menú.';
   else if (name.length > 80) errors.name = 'Máximo 80 letras.';
   const price = parseMoneyInput(draft.price);
   if (!price) errors.price = 'Escribe un precio como 35 o 35.50.';

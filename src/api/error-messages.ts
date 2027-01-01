@@ -44,6 +44,11 @@ const messages: Record<string, string> = {
   not_staff: 'Tu cuenta no tiene puesto en este negocio.',
   business_required: 'Elige el negocio donde trabajas.',
   server_error: 'El servidor falló. Intenta otra vez.',
+  order_closed: 'Ese pedido ya está listo o cancelado. Actualiza la pantalla.',
+  box_known_exceeds_total: 'Los costos que anotaste suman más que lo que pagaste por la caja.',
+  box_known_not_total: 'Si anotas el costo de todos, tienen que sumar lo que pagaste.',
+  purchase_in_box: 'Esa compra es parte de una caja: no se anula una línea sola.',
+  category_in_use: 'Esa categoría tiene productos a la venta: muévelos antes de quitarla.',
 };
 
 export function errorMessage(error: unknown): string {

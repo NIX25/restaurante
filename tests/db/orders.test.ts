@@ -190,4 +190,76 @@ describe('pedidos', () => {
       error: { status: 403, code: 'module_inactive' },
     });
   });
+
+  it('caja mixta: crea productos nuevos, reparte el costo por valor de venta y deja un solo gasto', async () => {
+    const before = await stockOf(lipstick);
+    const box = await shop.owner.call<{
+      total: string;
+      lines: { name: string; lineCost: string; unitCost: string }[];
+    }>('stock_box_purchase', {
+      supplier: 'Distribuidora X',
+      total: '300.00',
+      categoryId: shop.categoryId,
+      lines: [
+        { productId: lipstick, quantity: 2 },
+        {
+          newProduct: {
+            name: 'Base líquida 02',
+            price: '170.00',
+            categoryId: shop.categories.food,
+          },
+          quantity: 1,
+        },
+      ],
+    });
+    // Valor de venta: 2 × 85 = 170 y 1 × 170 = 170 → mitad y mitad.
+    expect(box.lines.map((l) => l.lineCost)).toEqual(['150.00', '150.00']);
+    expect(box.lines[0]?.unitCost).toBe('75.00');
+    expect(await stockOf(lipstick)).toBe(before + 2);
+    const expenses = await db.sql<{ n: number }>(
+      `select count(*)::int as n from app.expenses where business_id = $1 and description like 'Caja de Distribuidora X%'`,
+      [shop.businessId],
+    );
+    expect(expenses[0]?.n).toBe(1);
+    const created = await shop.owner.call<{ name: string; trackStock: boolean }[]>('products_list');
+    expect(created.find((p) => p.name === 'Base líquida 02')?.trackStock).toBe(true);
+  });
+
+  it('caja mixta: una línea de la caja no se anula sola', async () => {
+    const history = await shop.owner.call<{ id: string; type: string }[]>('stock_history', {
+      kind: 'product',
+      id: lipstick,
+    });
+    const purchase = history.find((m) => m.type === 'purchase');
+    expect(
+      await shop.owner.rpc('stock_void', {
+        kind: 'product',
+        id: lipstick,
+        movementId: purchase?.id,
+      }),
+    ).toMatchObject({
+      ok: false,
+      error: { status: 409, code: 'purchase_in_box' },
+    });
+  });
+
+  it('caja mixta: caja no crea productos nuevos y el costo conocido no puede pasar del total', async () => {
+    const cashier = await addStaff(db, shop, 'cashier', 'Caja 2');
+    expect(
+      await cashier.rpc('stock_box_purchase', {
+        total: '10',
+        categoryId: shop.categoryId,
+        lines: [
+          { newProduct: { name: 'X', price: '1', categoryId: shop.categories.food }, quantity: 1 },
+        ],
+      }),
+    ).toMatchObject({ ok: false, error: { status: 403 } });
+    expect(
+      await shop.owner.rpc('stock_box_purchase', {
+        total: '10',
+        categoryId: shop.categoryId,
+        lines: [{ productId: gloss, quantity: 2, unitCost: '6' }],
+      }),
+    ).toMatchObject({ ok: false, error: { status: 422, code: 'box_known_exceeds_total' } });
+  });
 });

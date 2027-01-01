@@ -14,6 +14,7 @@ import { CostLine } from './cost-line';
 import { stockSections, type StockAction } from './stock-form';
 import { NewSupplyForm } from './supply-form';
 import { weekCloseDay } from './week';
+import { useIsShop } from '../../../boot/business-kind';
 
 const linkClass =
   'min-h-11 rounded-md border border-bark px-4 py-2 font-bold focus-visible:outline-2 focus-visible:outline-accent';
@@ -78,6 +79,7 @@ function ItemRow({
 export function StockScreen() {
   const { api } = useAuth();
   const session = useSession();
+  const shop = useIsShop();
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -109,16 +111,23 @@ export function StockScreen() {
       <BackLink to={owner ? '/negocio' : '/caja'} label={owner ? 'Negocio' : 'Caja'} />
       <MenuHeading
         id="stock-title"
-        title="Existencias"
+        title={shop ? 'Inventario' : 'Existencias'}
         note={
-          can(session, 'stock.count')
-            ? `Tu semana cierra el ${weekCloseDay(session)}.`
-            : 'Compras y mermas de bebidas e insumos.'
+          shop
+            ? 'Cuánto hay de cada producto. Las cajas se anotan en Registrar caja.'
+            : can(session, 'stock.count')
+              ? `Tu semana cierra el ${weekCloseDay(session)}.`
+              : 'Compras y mermas de bebidas e insumos.'
         }
       />
       {(can(session, 'stock.count') || can(session, 'stock.costs')) && (
         <nav aria-label="Existencias" className="flex flex-wrap gap-2">
-          {can(session, 'stock.count') && (
+          {shop && can(session, 'stock.record') && (
+            <Link to="/negocio/compras" className={linkClass}>
+              Registrar caja
+            </Link>
+          )}
+          {!shop && can(session, 'stock.count') && (
             <Link to="/negocio/existencias/cierre" className={linkClass}>
               Cerrar la semana
             </Link>
@@ -142,8 +151,9 @@ export function StockScreen() {
       )}
       {data?.length === 0 && (
         <p className="text-ink-soft">
-          Todavía no llevas nada. Marca Llevar existencias en un producto (Negocio, Productos) o
-          agrega un insumo.
+          {shop
+            ? 'Todavía no hay productos con inventario. Registra una caja o marca Llevar existencias en un producto.'
+            : 'Todavía no llevas nada. Marca Llevar existencias en un producto (Negocio, Productos) o agrega un insumo.'}
         </p>
       )}
       {stockSections(data ?? []).map(({ title, items }) => {
@@ -171,7 +181,8 @@ export function StockScreen() {
           </div>
         );
       })}
-      {can(session, 'stock.manage') &&
+      {!shop &&
+        can(session, 'stock.manage') &&
         (adding ? (
           <NewSupplyForm onDone={done} />
         ) : (

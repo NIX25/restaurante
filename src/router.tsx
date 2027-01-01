@@ -19,6 +19,9 @@ import { TabDetail } from './screens/tab/tab-detail';
 import { TabsList } from './screens/tabs-list';
 
 // Pantallas del dueño: se descargan al abrirlas (el celular del mesero no las necesita).
+const BoxPurchase = lazy(() =>
+  import('./screens/admin/stock/box-purchase').then((m) => ({ default: m.BoxPurchase })),
+);
 const AuditScreen = lazy(() =>
   import('./screens/admin/audit-screen').then((m) => ({ default: m.AuditScreen })),
 );
@@ -155,6 +158,16 @@ export function createRouter() {
                         <RequireModule module="timer">
                           <RequirePermission permission="timer.review">
                             <BilliardReview />
+                          </RequirePermission>
+                        </RequireModule>
+                      ),
+                    },
+                    {
+                      path: 'compras',
+                      element: (
+                        <RequireModule module="stock">
+                          <RequirePermission permission="stock.record">
+                            <BoxPurchase />
                           </RequirePermission>
                         </RequireModule>
                       ),

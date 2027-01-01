@@ -145,6 +145,7 @@ const ROUTES: readonly Route[] = [
   r('POST', '/api/stock/(products|supplies)/:id/count', ([kind, id], _, b) =>
     call('stock_count', { ...b, kind: kindOf(kind), id }),
   ),
+  r('POST', '/api/stock/boxes', (_, __, b) => call('stock_box_purchase', b)),
   r('POST', '/api/stock/supplies', (_, __, b) => call('supply_create', b)),
   r('PATCH', '/api/stock/supplies/:id', ([id], _, b) => call('supply_update', { ...b, id })),
   r('PATCH', '/api/stock/products/:id/minimum', ([id], _, b) =>

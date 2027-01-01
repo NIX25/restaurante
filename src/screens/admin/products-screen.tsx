@@ -22,6 +22,7 @@ import { productGroups } from '../tab/product-groups';
 import { CategorySelect } from './category-select';
 import { ComboChoicesEditor } from './combo-choices-editor';
 import { changes, emptyDraft, validateDraft, type ProductDraft } from './product-form';
+import { useIsShop } from '../../boot/business-kind';
 
 /** Con cocina y barra (módulo prep) cada producto dice quién lo prepara; una tienda no lo pregunta. */
 function useNeedsArea(): boolean {
@@ -84,6 +85,7 @@ function ProductEditor({
   const [name, setName] = useState(product.name);
   const [price, setPrice] = useState(product.price);
   const needsArea = useNeedsArea();
+  const shop = useIsShop();
   const [categoryId, setCategoryId] = useState(product.categoryId);
   const [areaId, setAreaId] = useState(product.areaId ?? '');
   const [trackStock, setTrackStock] = useState(product.trackStock);
@@ -122,7 +124,11 @@ function ProductEditor({
         value={price}
         onChange={(e) => setPrice(e.target.value)}
         error={parsed ? undefined : 'Escribe un precio como 35 o 35.50.'}
-        hint="Las cuentas ya abiertas conservan el precio con que se pidió."
+        hint={
+          shop
+            ? 'Los pedidos ya hechos conservan su precio.'
+            : 'Las cuentas ya abiertas conservan el precio con que se pidió.'
+        }
       />
       <div className="grid grid-cols-2 gap-3">
         <CategorySelect value={categoryId} onChange={setCategoryId} />
@@ -143,7 +149,13 @@ function ProductEditor({
       )}
       <div className="grid grid-cols-3 gap-2">
         <Button variant="quiet" disabled={busy} onClick={() => void toggle.run()}>
-          {product.active ? 'Quitar del menú' : 'Volver a ofrecer'}
+          {product.active
+            ? shop
+              ? 'Ya no se vende'
+              : 'Quitar del menú'
+            : shop
+              ? 'Volver a vender'
+              : 'Volver a ofrecer'}
         </Button>
         <Button variant="secondary" disabled={busy} onClick={onDone}>
           Cerrar
@@ -174,12 +186,13 @@ function NewProduct({
   const { api } = useAuth();
   const { business } = useBusiness();
   const needsArea = useNeedsArea();
+  const shop = useIsShop();
   const stock = useSession().modules.includes('stock');
   // En una tienda (existencias sin cocina) todo se cuenta: el conteo viene marcado.
   const [draft, setDraft] = useState<ProductDraft>(emptyDraft('', stock && !needsArea));
   const [pick, setPick] = useState('');
   const [tried, setTried] = useState(false);
-  const { body, errors } = validateDraft(draft, { needsArea });
+  const { body, errors } = validateDraft(draft, { needsArea, shop });
   const shown = tried ? errors : {};
   const options = products.filter((p) => p.active && !p.isCombo);
   const set = (patch: Partial<ProductDraft>) => setDraft((d) => ({ ...d, ...patch }));
@@ -200,22 +213,25 @@ function NewProduct({
       <h2 className="font-display text-2xl italic">
         {draft.isCombo ? 'Combo nuevo' : 'Producto nuevo'}
       </h2>
-      <div role="group" aria-label="Tipo" className="grid grid-cols-2 gap-2">
-        {[false, true].map((isCombo) => (
-          <button
-            key={String(isCombo)}
-            type="button"
-            aria-pressed={draft.isCombo === isCombo}
-            onClick={() => set({ isCombo })}
-            className={
-              'min-h-11 rounded-md font-bold focus-visible:outline-2 focus-visible:outline-accent ' +
-              (draft.isCombo === isCombo ? 'bg-ink text-paper' : 'border border-bark text-ink')
-            }
-          >
-            {isCombo ? 'Combo' : 'Producto'}
-          </button>
-        ))}
-      </div>
+      {/* Una tienda no vende combos. */}
+      {!shop && (
+        <div role="group" aria-label="Tipo" className="grid grid-cols-2 gap-2">
+          {[false, true].map((isCombo) => (
+            <button
+              key={String(isCombo)}
+              type="button"
+              aria-pressed={draft.isCombo === isCombo}
+              onClick={() => set({ isCombo })}
+              className={
+                'min-h-11 rounded-md font-bold focus-visible:outline-2 focus-visible:outline-accent ' +
+                (draft.isCombo === isCombo ? 'bg-ink text-paper' : 'border border-bark text-ink')
+              }
+            >
+              {isCombo ? 'Combo' : 'Producto'}
+            </button>
+          ))}
+        </div>
+      )}
       <Field
         label="Nombre"
         value={draft.name}
@@ -345,6 +361,7 @@ export function ProductsScreen() {
   const { api } = useAuth();
   const { business } = useBusiness();
   const modules = activeWebModules(useSession().modules);
+  const shop = useIsShop();
   const [query, setQuery] = useState('');
   const [showInactive, setShowInactive] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -373,7 +390,7 @@ export function ProductsScreen() {
       <MenuHeading
         id="products-title"
         title="Productos"
-        note={products.data ? `${activeCount} en el menú` : 'Cargando…'}
+        note={products.data ? `${activeCount} ${shop ? 'a la venta' : 'en el menú'}` : 'Cargando…'}
       />
 
       {creating && areas.data && <NewProduct products={all} areas={areas.data} onDone={reload} />}
@@ -396,7 +413,13 @@ export function ProductsScreen() {
               (showInactive === inactive ? 'bg-ink text-paper' : 'border border-bark text-ink')
             }
           >
-            {inactive ? 'Quitados del menú' : 'En el menú'}
+            {inactive
+              ? shop
+                ? 'Ya no se venden'
+                : 'Quitados del menú'
+              : shop
+                ? 'A la venta'
+                : 'En el menú'}
           </button>
         ))}
       </div>

@@ -15,24 +15,25 @@ import { useBusiness } from '../../../boot/contexts';
 import { PurchaseForm, Choice } from './purchase-form';
 import { ItemSettings } from './supply-form';
 import {
-  actionLabels,
+  labelsFor,
   amountText,
   countSummary,
   itemPath,
   parseUnits,
   type StockAction,
 } from './stock-form';
+import { useIsShop } from '../../../boot/business-kind';
 
 /** Lo que se puede hacer con un artículo, según los permisos de quien mira. */
 export type PanelTab = StockAction | 'history' | 'settings';
 
-const tabLabels: Record<PanelTab, string> = {
-  purchase: actionLabels.purchase.tab,
-  waste: actionLabels.waste.tab,
-  count: actionLabels.count.tab,
+const tabLabelsFor = (shop: boolean): Record<PanelTab, string> => ({
+  purchase: labelsFor(shop).purchase.tab,
+  waste: labelsFor(shop).waste.tab,
+  count: labelsFor(shop).count.tab,
   history: 'Movimientos',
   settings: 'Ajustes',
-};
+});
 
 const movementLabels: Record<StockMovementType, string> = {
   purchase: 'Compra',
@@ -56,7 +57,8 @@ function UnitsForm({
   const [units, setUnits] = useState('');
   const [note, setNote] = useState('');
   const parsed = parseUnits(units, action);
-  const labels = actionLabels[action];
+  const shop = useIsShop();
+  const labels = labelsFor(shop)[action];
   const save = useAction(async () => {
     if (parsed === null) return;
     const extra = note.trim() ? { note: note.trim() } : {};
@@ -68,7 +70,11 @@ function UnitsForm({
       onDone(`${item.name}. ${countSummary(result.expected, result.counted)}`);
     } else {
       await api.post(`${itemPath(item)}/movements`, { type: 'waste', amount: parsed, ...extra });
-      onDone(`${item.name}: merma de ${amountText(parsed, item.unit)} anotada.`);
+      onDone(
+        shop
+          ? `${item.name}: ${amountText(parsed, item.unit)} como dañado o perdido.`
+          : `${item.name}: merma de ${amountText(parsed, item.unit)} anotada.`,
+      );
     }
   });
 
@@ -162,6 +168,7 @@ function VoidPurchase({
 function History({ item, onDone }: { item: StockItemView; onDone: (message: string) => void }) {
   const { api } = useAuth();
   const { business } = useBusiness();
+  const shop = useIsShop();
   const { data, error } = useResource(`stock:history:${item.kind}:${item.id}`, (signal) =>
     api.get<StockMovementView[]>(`${itemPath(item)}/movements`, { signal }),
   );
@@ -186,7 +193,11 @@ function History({ item, onDone }: { item: StockItemView; onDone: (message: stri
         <li key={m.id} className="flex flex-wrap items-baseline gap-x-3 py-1.5">
           <span className="w-32 shrink-0 text-ink-soft tabular-nums">{when(m.occurredAt)}</span>
           <span className={`flex-1 ${m.voided ? 'text-ink-soft line-through' : ''}`}>
-            {m.fromClosure ? 'Cierre de semana' : movementLabels[m.type]}
+            {m.fromClosure
+              ? 'Cierre de semana'
+              : shop && m.type === 'waste'
+                ? 'Dañado o perdido'
+                : movementLabels[m.type]}
             {m.note ? <span className="text-ink-soft">: {m.note}</span> : null}
             {m.totalCost ? (
               <span className="text-ink-soft">
@@ -220,6 +231,7 @@ export function ItemPanel({
   onDone: (message: string | null) => void;
 }) {
   const [tab, setTab] = useState<PanelTab>(tabs[0] ?? 'history');
+  const tabLabels = tabLabelsFor(useIsShop());
   return (
     <div className="flex flex-col gap-3 border-l-2 border-accent bg-sand/60 p-3">
       <Choice

@@ -12,6 +12,16 @@ export const actionLabels: Record<StockAction, { tab: string; field: string; sub
   count: { tab: 'Conteo', field: 'Cuántas hay ahora', submit: 'Guardar conteo' },
 };
 
+/** En una tienda: sin "merma"; la compra de todos los días es la caja, esto es una compra suelta. */
+const shopActionLabels: typeof actionLabels = {
+  purchase: { tab: 'Compra suelta', field: 'Cuántas entraron', submit: 'Anotar compra' },
+  waste: { tab: 'Dañado o perdido', field: 'Cuántas se dañaron o perdieron', submit: 'Anotar' },
+  count: actionLabels.count,
+};
+
+export const labelsFor = (shop: boolean): typeof actionLabels =>
+  shop ? shopActionLabels : actionLabels;
+
 /** Unidades enteras: una compra o merma de al menos 1; un conteo puede ser 0. */
 export function parseUnits(text: string, action: StockAction): number | null {
   const trimmed = text.trim();

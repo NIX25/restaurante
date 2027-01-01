@@ -18,6 +18,7 @@ import {
   type PurchaseDraft,
   type PurchaseMode,
 } from './stock-form';
+import { useIsShop } from '../../../boot/business-kind';
 
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -81,8 +82,9 @@ export function PurchaseForm({
   const { api } = useAuth();
   const { business } = useBusiness();
   const session = useSession();
+  const shop = useIsShop();
   const canUseStoredMoney = can(session, 'core.expenses.manage');
-  const [draft, setDraft] = useState<PurchaseDraft>(() => emptyPurchase(true));
+  const [draft, setDraft] = useState<PurchaseDraft>(() => emptyPurchase(!shop));
   const [tried, setTried] = useState(false);
   const { data: categories } = useResource('expense-categories', (signal) =>
     api.get<ExpenseCategoryView[]>('/api/core/expense-categories', { signal }),
@@ -165,7 +167,7 @@ export function PurchaseForm({
         onChange={(e) => set({ categoryId: e.target.value })}
         error={shown.categoryId}
       />
-      {canUseStoredMoney ? (
+      {shop ? null : canUseStoredMoney ? (
         <Choice
           label="Se pagó con"
           showLabel

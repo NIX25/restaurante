@@ -10,6 +10,7 @@ import { activeWebModules } from '../../modules/registry';
 import { currentMonth, localDate, monthName, monthRange, shiftMonth } from './month';
 import { Block } from './report-block';
 import { ProductRanking, TopExpenses } from './reports-ranking';
+import { useIsShop } from '../../boot/business-kind';
 
 // Las categorías llegan con su nombre del negocio; solo los cargos de módulos traen una clave.
 const categoryName: Record<string, string> = {
@@ -26,6 +27,7 @@ export function ReportsScreen() {
   const { api } = useAuth();
   const { business } = useBusiness();
   const modules = activeWebModules(useSession().modules);
+  const shop = useIsShop();
   const money = (a: string) => formatMoney(a, business.currency);
   const today = localDate(new Date(), business.timezone);
   const [month, setMonth] = useState(() => currentMonth(new Date(), business.timezone));
@@ -147,51 +149,57 @@ export function ReportsScreen() {
         </>
       )}
 
-      <Block title="Jornadas">
-        {(closures.data ?? []).length === 0 && (
-          <p className="text-ink-soft">Sin jornadas este mes.</p>
-        )}
-        <ul className="flex flex-col divide-y divide-sand">
-          {(closures.data ?? []).map((c) => (
-            <li key={c.id} className="flex flex-col py-2">
-              <span className="flex items-baseline justify-between">
-                <span className="font-bold">{day(c.openedAt)}</span>
-                <span className="text-sm text-ink-soft">
-                  {c.status === 'open' ? 'Abierta' : `Debía haber ${money(c.expectedCash)}`}
+      {!shop && (
+        <Block title="Jornadas">
+          {(closures.data ?? []).length === 0 && (
+            <p className="text-ink-soft">Sin jornadas este mes.</p>
+          )}
+          <ul className="flex flex-col divide-y divide-sand">
+            {(closures.data ?? []).map((c) => (
+              <li key={c.id} className="flex flex-col py-2">
+                <span className="flex items-baseline justify-between">
+                  <span className="font-bold">{day(c.openedAt)}</span>
+                  <span className="text-sm text-ink-soft">
+                    {c.status === 'open' ? 'Abierta' : `Debía haber ${money(c.expectedCash)}`}
+                  </span>
                 </span>
-              </span>
-              {c.status === 'closed' && c.difference && (
-                <span
-                  className={`text-sm ${c.difference === '0.00' ? 'text-ink-soft' : 'font-bold text-danger'}`}
-                >
-                  {c.difference === '0.00'
-                    ? 'Cuadró'
-                    : c.difference.startsWith('-')
-                      ? `Faltaron ${money(c.difference.slice(1))}`
-                      : `Sobraron ${money(c.difference)}`}
-                  {c.note ? `: ${c.note}` : ''}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Block>
+                {c.status === 'closed' && c.difference && (
+                  <span
+                    className={`text-sm ${c.difference === '0.00' ? 'text-ink-soft' : 'font-bold text-danger'}`}
+                  >
+                    {c.difference === '0.00'
+                      ? 'Cuadró'
+                      : c.difference.startsWith('-')
+                        ? `Faltaron ${money(c.difference.slice(1))}`
+                        : `Sobraron ${money(c.difference)}`}
+                    {c.note ? `: ${c.note}` : ''}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
 
-      <Block title="Anulados y cortesías por persona">
-        {(voids.data ?? []).length === 0 && <p className="text-ink-soft">Nada anulado este mes.</p>}
-        <ul className="flex flex-col divide-y divide-sand">
-          {(voids.data ?? []).map((v) => (
-            <li key={v.staffId} className="flex flex-col py-2">
-              <span className="font-bold">{v.name}</span>
-              <span className="text-sm text-ink-soft">
-                Anuló {v.voids.count} ({money(v.voids.amount)}), regaló {v.comps.count} (
-                {money(v.comps.amount)}). De lo que pidió: {v.ordered.voided} anulados,{' '}
-                {v.ordered.comped} regalados.
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Block>
+      {!shop && (
+        <Block title="Anulados y cortesías por persona">
+          {(voids.data ?? []).length === 0 && (
+            <p className="text-ink-soft">Nada anulado este mes.</p>
+          )}
+          <ul className="flex flex-col divide-y divide-sand">
+            {(voids.data ?? []).map((v) => (
+              <li key={v.staffId} className="flex flex-col py-2">
+                <span className="font-bold">{v.name}</span>
+                <span className="text-sm text-ink-soft">
+                  Anuló {v.voids.count} ({money(v.voids.amount)}), regaló {v.comps.count} (
+                  {money(v.comps.amount)}). De lo que pidió: {v.ordered.voided} anulados,{' '}
+                  {v.ordered.comped} regalados.
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
     </section>
   );
 }

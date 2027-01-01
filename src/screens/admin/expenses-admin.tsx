@@ -18,6 +18,7 @@ import { useBusiness, useSession } from '../../boot/contexts';
 import { BackLink } from '../../layout/BackLink';
 import { parseMoneyInput } from '../cash/money-input';
 import { currentMonth, localDate, monthName, monthRange, shiftMonth } from './month';
+import { useIsShop } from '../../boot/business-kind';
 
 function NewExpense({
   categories,
@@ -37,6 +38,7 @@ function NewExpense({
   const [categoryId, setCategoryId] = useState(active[0]?.id ?? '');
   const [supplier, setSupplier] = useState('');
   const [fromDrawer, setFromDrawer] = useState(false);
+  const shop = useIsShop();
   const amount = parseMoneyInput(raw);
   const valid = description.trim() && amount && categoryId && date <= today;
   const save = useAction(async () => {
@@ -55,8 +57,9 @@ function NewExpense({
       <h2 className="font-display text-2xl italic">Gasto nuevo</h2>
       {tracksStock && (
         <p className="text-sm text-ink-soft">
-          Las bebidas que llevan existencias se compran desde Existencias: ahí el gasto se anota
-          solo. Si la anotas aquí también, se cuenta dos veces.
+          {shop
+            ? 'La mercadería se anota en Registrar caja: ahí el gasto se anota solo. Si la anotas aquí también, se cuenta dos veces.'
+            : 'Las bebidas que llevan existencias se compran desde Existencias: ahí el gasto se anota solo. Si la anotas aquí también, se cuenta dos veces.'}
         </p>
       )}
       <Field
@@ -94,15 +97,17 @@ function NewExpense({
           onChange={(e) => setSupplier(e.target.value)}
         />
       </div>
-      <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
-        <input
-          type="checkbox"
-          checked={fromDrawer}
-          onChange={(e) => setFromDrawer(e.target.checked)}
-          className="size-5 accent-accent"
-        />
-        Se pagó con dinero de la caja de hoy
-      </label>
+      {!shop && (
+        <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
+          <input
+            type="checkbox"
+            checked={fromDrawer}
+            onChange={(e) => setFromDrawer(e.target.checked)}
+            className="size-5 accent-accent"
+          />
+          Se pagó con dinero de la caja de hoy
+        </label>
+      )}
       {save.error && (
         <p role="alert" className="font-bold text-danger">
           {save.error}

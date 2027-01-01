@@ -5,6 +5,7 @@ import { useAction } from '../../api/use-action';
 import { useResource } from '../../api/use-resource';
 import { useAuth } from '../../auth/auth-provider';
 import { BackLink } from '../../layout/BackLink';
+import { useIsShop } from '../../boot/business-kind';
 
 const ROLES = [
   { value: 'waiter', label: 'Mesero' },
@@ -13,6 +14,16 @@ const ROLES = [
   { value: 'bar', label: 'Barra' },
   { value: 'owner', label: 'Dueño' },
 ] as const;
+
+/** En una tienda: solo dueña y quien le ayuda a vender (rol de caja). */
+const SHOP_ROLES = [
+  { value: 'cashier', label: 'Ventas' },
+  { value: 'owner', label: 'Dueña' },
+] as const;
+
+function useRoles() {
+  return useIsShop() ? SHOP_ROLES : ROLES;
+}
 
 /** El código se muestra una sola vez: la base solo guarda su huella. */
 function CodeNotice({ name, invitation }: { name: string; invitation: InvitationView }) {
@@ -41,7 +52,8 @@ function NewStaff({
 }) {
   const { api } = useAuth();
   const [name, setName] = useState('');
-  const [role, setRole] = useState<string>('waiter');
+  const roles = useRoles();
+  const [role, setRole] = useState<string>(roles[0].value);
   const create = useAction(async () => {
     const result = await api.post<{ staff: StaffView } & InvitationView>('/api/core/staff', {
       name: name.trim(),
@@ -67,7 +79,7 @@ function NewStaff({
       />
       <SelectField
         label="Puesto"
-        options={ROLES}
+        options={roles}
         value={role}
         onChange={(e) => setRole(e.target.value)}
       />
@@ -88,6 +100,7 @@ function StaffRow({
   onCode: (invitation: InvitationView) => void;
 }) {
   const { api } = useAuth();
+  const roles = useRoles();
   const update = useAction(async (patch: Partial<Pick<StaffView, 'role' | 'active'>>) => {
     await api.patch(`/api/core/staff/${person.id}`, patch);
     onChanged();
@@ -112,7 +125,7 @@ function StaffRow({
         <SelectField
           label="Puesto"
           className="w-36"
-          options={ROLES}
+          options={roles}
           value={person.role}
           disabled={busy || !person.active}
           onChange={(e) => void update.run({ role: e.target.value })}
