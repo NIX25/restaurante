@@ -5,7 +5,9 @@ import { dlgTables, dlgTimedResources, dlgTimerComboRules } from '../../scripts/
 import { CatalogSeeder } from '../../scripts/lib/catalog-seed';
 import type { Executor } from '../../scripts/lib/executor';
 import { auditIsolation } from '../../scripts/lib/audit';
+import { restoreBackup, takeBackup } from '../../scripts/lib/backup';
 import { MigrationRunner, readMigrations } from '../../scripts/lib/migrations';
+import { checkRestore, pgliteExecutor } from '../../scripts/lib/restore-check';
 
 // Mismo arranque que tests/db/harness.ts, pero las migraciones las corre el script real.
 const STUBS = `
@@ -13,19 +15,6 @@ const STUBS = `
   create schema auth; create table auth.users (id uuid primary key, email text unique);
   create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
 `;
-
-function pgliteExecutor(
-  db: Pick<PGlite, 'query' | 'exec'> & { transaction?: PGlite['transaction'] },
-): Executor {
-  return {
-    query: async (text, params = []) => (await db.query(text, params)).rows as never,
-    exec: async (text) => {
-      await db.exec(text);
-    },
-    transaction: (fn) =>
-      db.transaction ? db.transaction((tx) => fn(pgliteExecutor(tx))) : fn(pgliteExecutor(db)),
-  };
-}
 
 let pg: PGlite;
 let db: Executor;
@@ -100,5 +89,22 @@ describe('auditoría de aislamiento', () => {
       ]),
     );
     await db.exec('drop table app.mala_tabla');
+  });
+});
+
+describe('respaldo', () => {
+  it('guarda todo, la restauración en una base nueva queda idéntica y nunca pisa datos', async () => {
+    await db.query(
+      `insert into auth.users (id, email) values ('9c1f6a1e-7a5d-4a3e-9b1a-0d2f3e4a5b6c', 'kevin@usuarios.restaurante.invalid')`,
+    );
+    const applied = (await new MigrationRunner(db, migrations).status()).applied;
+    const backup = await takeBackup(db, applied);
+    expect(backup.tables['products']?.length).toBeGreaterThan(0);
+    expect(backup.authUsers).toHaveLength(1);
+
+    const check = await checkRestore(backup, migrations);
+    expect(check).toMatchObject({ ok: true, mismatches: [], users: 1, auditProblems: [] });
+
+    await expect(restoreBackup(db, backup)).rejects.toThrow(/base vacía/);
   });
 });

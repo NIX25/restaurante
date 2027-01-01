@@ -27,6 +27,9 @@ tests/db            pruebas de la base con PGlite · tests/web: pruebas del fron
 - `npm run dev` → http://127.0.0.1:5180 (necesita `.env` con `VITE_SUPABASE_*`)
 - `npm run ci` (lint + formato + tipos + pruebas + build) · `npm test` · `npm run test:db`
 - `npm run db:status` · `npm run db:migrate` (usa `SUPABASE_DB_URL` del `.env`)
+- `npm run db:audit` revisa el aislamiento entre negocios · `npm run db:backup` respalda todo en
+  `~/Trabajo/_respaldos/negocios/` (o `BACKUP_DIR`) y prueba la restauración en memoria en el acto ·
+  `npm run db:restore-test -- --file <respaldo.json.gz>` vuelve a probar uno guardado. Respaldar antes de cada migración.
 - `node scripts/db.ts bootstrap --name "..." --slug x --owner "..."` imprime el código del dueño (con node directo: npm parte los nombres con espacios en Windows)
 - `node scripts/db.ts seed-dlg --slug dlg` carga menú, mesas, billar y tema (solo en negocio vacío)
 
