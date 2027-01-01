@@ -1,9 +1,8 @@
 import type { MyBusinessView } from '@/contract';
-import { Button, Field } from '@/ui';
 import { useState, type FormEvent } from 'react';
 import { useAction } from '../api/use-action';
 import { useAuth } from '../auth/auth-provider';
-import { StateScreen } from './screens';
+import { EntryField, EntryFrame, EntryNotice } from '../auth/entry-ui';
 
 const ROLE_NAMES: Record<string, string> = {
   owner: 'Dueño',
@@ -29,32 +28,34 @@ export function RedeemCode({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <StateScreen
+    <EntryFrame
       title="Escribe tu código"
-      action={
-        <Button variant="secondary" onClick={() => void auth.signOut()}>
-          Salir
-        </Button>
-      }
+      subtitle="Quien administra el negocio te da un código de 10 letras para ligar tu cuenta a tu puesto."
     >
-      <p>
-        Quien administra el negocio te da un código de 10 letras para ligar tu cuenta a tu puesto.
-      </p>
-      <form className="mt-4 flex flex-col gap-4" onSubmit={submit}>
-        <Field
+      <form className="entry__form" onSubmit={submit}>
+        <EntryField
           label="Código"
           autoComplete="one-time-code"
           autoCapitalize="characters"
+          spellCheck={false}
           placeholder="K7MQ2-XW9PA"
+          maxLength={20}
           value={code}
-          error={redeem.error ?? undefined}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
         />
-        <Button type="submit" disabled={!valid || redeem.pending}>
-          Entrar al negocio
-        </Button>
+        {redeem.error && <EntryNotice tone="error">{redeem.error}</EntryNotice>}
+        <button type="submit" className="entry-btn" disabled={!valid || redeem.pending}>
+          {redeem.pending ? 'Verificando…' : 'Entrar al negocio'}
+        </button>
+        <button
+          type="button"
+          className="entry-btn entry-btn--secondary"
+          onClick={() => void auth.signOut()}
+        >
+          Salir
+        </button>
       </form>
-    </StateScreen>
+    </EntryFrame>
   );
 }
 
@@ -62,21 +63,53 @@ export function RedeemCode({ onDone }: { onDone: () => void }) {
 export function BusinessPicker({ businesses }: { businesses: MyBusinessView[] }) {
   const { auth } = useAuth();
   return (
-    <StateScreen title="¿Dónde trabajas hoy?">
-      <ul className="mt-2 flex flex-col divide-y divide-bark border-y border-bark">
+    <EntryFrame title="¿Dónde trabajas hoy?" subtitle="Tu cuenta tiene puesto en varios negocios.">
+      <ul className="entry-choices">
         {businesses.map((b) => (
           <li key={b.id}>
             <button
               type="button"
+              className="entry-choice"
               onClick={() => auth.chooseBusiness(b.id)}
-              className="flex min-h-14 w-full items-baseline justify-between gap-4 px-1 text-left hover:bg-sand/60 focus-visible:outline-2 focus-visible:outline-accent"
             >
-              <span className="font-display text-xl">{b.name}</span>
-              <span className="text-sm text-ink-soft">{ROLE_NAMES[b.role] ?? b.role}</span>
+              <span className="entry-choice__name">{b.name}</span>
+              <span className="entry-choice__role">{ROLE_NAMES[b.role] ?? b.role}</span>
             </button>
           </li>
         ))}
       </ul>
-    </StateScreen>
+    </EntryFrame>
+  );
+}
+
+/** Mientras se sabe quién entra y a qué negocio: la misma esmeralda, sin saltos de color. */
+export function EntryLoading() {
+  return <EntryFrame title="Un momento…" />;
+}
+
+export function EntryUnavailable({ onRetry }: { onRetry: () => void }) {
+  return (
+    <EntryFrame
+      title="Sin conexión"
+      subtitle="Puede ser la red o el servidor. Lo que ya estaba guardado no se pierde."
+    >
+      <button type="button" className="entry-btn" onClick={onRetry}>
+        Reintentar
+      </button>
+    </EntryFrame>
+  );
+}
+
+/** Cuenta sin puesto activo en este negocio (la desactivaron o cambió de negocio). */
+export function EntryNoRole({ onSignOut }: { onSignOut: () => void }) {
+  return (
+    <EntryFrame
+      title="Sin puesto aquí"
+      subtitle="Pide a quien administra el negocio que revise tu puesto o te dé un código nuevo."
+    >
+      <button type="button" className="entry-btn entry-btn--secondary" onClick={onSignOut}>
+        Volver
+      </button>
+    </EntryFrame>
   );
 }

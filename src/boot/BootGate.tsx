@@ -6,10 +6,15 @@ import { ApiError } from '../api/client';
 import { useResource } from '../api/use-resource';
 import { useAuth } from '../auth/auth-provider';
 import { LoginScreen } from '../auth/LoginScreen';
-import { asset, rememberBrand } from './brand';
+import { asset } from './asset';
 import { BusinessContext, SessionContext, useBusiness } from './contexts';
-import { BusinessPicker, RedeemCode } from './entry-screens';
-import { Loading, NoRole, Unavailable } from './screens';
+import {
+  BusinessPicker,
+  EntryLoading,
+  EntryNoRole,
+  EntryUnavailable,
+  RedeemCode,
+} from './entry-screens';
 
 /** Logo del negocio o, si no tiene, su nombre en Fraunces. */
 export function BusinessBrand({ className = 'h-20' }: { className?: string }) {
@@ -37,7 +42,7 @@ export function SessionGate() {
   }, [auth]);
   const userId = useSyncExternalStore(auth.subscribe, auth.userId);
 
-  if (!ready) return <Loading />;
+  if (!ready) return <EntryLoading />;
   if (!userId) return <LoginScreen />;
   return <BusinessStep userId={userId} />;
 }
@@ -58,8 +63,8 @@ function BusinessStep({ userId }: { userId: string }) {
     else if (chosen && !list.data.some((b) => b.id === chosen)) auth.chooseBusiness(null);
   }, [list.data, chosen, auth]);
 
-  if (list.error) return <Unavailable onRetry={list.reload} />;
-  if (!list.data) return <Loading />;
+  if (list.error) return <EntryUnavailable onRetry={list.reload} />;
+  if (!list.data) return <EntryLoading />;
   if (list.data.length === 0) return <RedeemCode onDone={list.reload} />;
   const only = list.data.length === 1 ? list.data[0] : undefined;
   const businessId = only?.id ?? list.data.find((b) => b.id === chosen)?.id;
@@ -84,8 +89,6 @@ function StaffStep({ businessId, onLeft }: { businessId: string; onLeft: () => v
     if (!data) return;
     applyBusinessTheme(data.business.theme);
     document.title = data.business.name;
-    // El próximo login en este dispositivo ya muestra el logo y los colores del negocio.
-    rememberBrand(data.business);
   }, [data]);
 
   if (
@@ -93,7 +96,7 @@ function StaffStep({ businessId, onLeft }: { businessId: string; onLeft: () => v
     (error.code === 'not_staff' || error.code === 'business_required')
   ) {
     return (
-      <NoRole
+      <EntryNoRole
         onSignOut={() => {
           auth.chooseBusiness(null);
           onLeft();
@@ -103,10 +106,10 @@ function StaffStep({ businessId, onLeft }: { businessId: string; onLeft: () => v
   }
   if (error instanceof ApiError && error.status === 401) {
     void auth.signOut();
-    return <Loading />;
+    return <EntryLoading />;
   }
-  if (error) return <Unavailable onRetry={reload} />;
-  if (!data || !business) return <Loading />;
+  if (error) return <EntryUnavailable onRetry={reload} />;
+  if (!data || !business) return <EntryLoading />;
   return (
     <BusinessContext value={business}>
       <SessionContext value={data}>
