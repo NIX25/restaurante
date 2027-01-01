@@ -78,6 +78,7 @@ describe('errores', () => {
     ).toMatchObject({
       status: 409,
       code: 'server_error',
+      field: '23505',
     });
     expect(toApiError({ code: '42501', message: 'permission denied' }, 401).status).toBe(401);
   });

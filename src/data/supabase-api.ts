@@ -26,7 +26,8 @@ export function toApiError(error: PostgrestLikeError, status: number): ApiError 
   if (code === '42501' || status === 401)
     return new ApiError(status === 401 ? 401 : 403, 'forbidden');
   if (status === 0) return new ApiError(0, 'network_error');
-  return new ApiError(status >= 400 ? status : 500, 'server_error');
+  // El código de Postgres o PostgREST va en `field` para poder diagnosticar; nunca el mensaje.
+  return new ApiError(status >= 400 ? status : 500, 'server_error', code || null);
 }
 
 function transform(result: unknown, kind: RpcCall['transform']): unknown {

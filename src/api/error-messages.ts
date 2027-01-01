@@ -53,6 +53,9 @@ const messages: Record<string, string> = {
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.code === 'server_error' && error.field) {
+      return `El servidor falló (código ${error.field}). Intenta otra vez; si sigue, avisa a quien administra la app.`;
+    }
     return (
       messages[error.code] ??
       (error.status >= 500 ? 'El servidor falló. Intenta otra vez.' : 'No se pudo completar.')
