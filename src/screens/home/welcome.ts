@@ -11,6 +11,7 @@ export function firstName(name: string): string {
 }
 
 const HINTS: Readonly<Record<string, string>> = {
+  '/pedidos': 'Pedidos nuevos, apartados y lo que falta cobrar.',
   '/mesas': 'Qué mesas están libres; desde aquí abres una cuenta.',
   '/tabs': 'Las cuentas abiertas: agrega pedidos o revisa lo que va.',
   '/preparacion': 'Lo que falta preparar, en orden de llegada.',

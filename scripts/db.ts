@@ -10,6 +10,7 @@ import postgres from 'postgres';
 import { dlgCatalog } from './data/dlg-catalog.ts';
 import { dlgTables, dlgTheme, dlgTimedResources, dlgTimerComboRules } from './data/dlg-tables.ts';
 import { CatalogSeeder } from './lib/catalog-seed.ts';
+import { auditIsolation } from './lib/audit.ts';
 import type { Executor } from './lib/executor.ts';
 import { MigrationRunner, readMigrations } from './lib/migrations.ts';
 
@@ -70,6 +71,23 @@ async function main(): Promise<void> {
       );
       if (s.changed.length)
         process.stdout.write(`CAMBIARON (no editar aplicadas): ${s.changed.join(', ')}\n`);
+    } else if (command === 'audit') {
+      const report = await auditIsolation(db);
+      const c = report.checked;
+      const lines = [
+        `Revisadas: ${c.tables} tablas, ${c.foreignKeys} referencias, ${c.functions} funciones.`,
+        report.problems.length
+          ? ['PROBLEMAS:', ...report.problems.map((p) => `- ${p}`)].join('\n')
+          : 'Sin problemas de aislamiento ni de exposición.',
+      ];
+      const byBusiness = new Map<string, number>();
+      for (const r of report.rowsByBusiness) {
+        byBusiness.set(r.business, (byBusiness.get(r.business) ?? 0) + r.rows);
+      }
+      const counts = [...byBusiness].map(([b, n]) => `${b}=${n}`).join(', ');
+      lines.push(`Filas por negocio: ${counts}`);
+      process.stdout.write(`${lines.join('\n')}\n`);
+      if (report.problems.length) process.exitCode = 1;
     } else if (command === 'migrate') {
       const done = await runner.migrate();
       process.stdout.write(done.length ? `Aplicadas: ${done.join(', ')}\n` : 'Nada pendiente.\n');
@@ -104,7 +122,7 @@ async function main(): Promise<void> {
           `${result.timedResources} billares.\n`,
       );
     } else {
-      throw new Error('Uso: node scripts/db.ts migrate|status|bootstrap|seed-dlg');
+      throw new Error('Uso: node scripts/db.ts migrate|status|audit|bootstrap|seed-dlg');
     }
   } finally {
     await sql.end();

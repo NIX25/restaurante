@@ -91,6 +91,15 @@ const ROUTES: readonly Route[] = [
   r('GET', '/api/core/reports/top-expenses', (_, q) => call('report_top_expenses', q)),
   r('GET', '/api/core/reports/voids-comps', (_, q) => call('report_voids_comps', q)),
 
+  // Pedidos de tienda
+  r('GET', '/api/counter/orders', (_, q) => call('orders_list', q)),
+  r('POST', '/api/counter/orders', (_, __, b) => call('order_create', b)),
+  r('GET', '/api/counter/orders/:id', ([id]) => call('order_get', { id })),
+  r('PATCH', '/api/counter/orders/:id', ([id], _, b) => call('order_update', { ...b, id })),
+  r('POST', '/api/counter/orders/:id/pay', ([id], _, b) => call('order_pay', { ...b, id })),
+  r('POST', '/api/counter/orders/:id/deliver', ([id]) => call('order_deliver', { id })),
+  r('POST', '/api/counter/orders/:id/cancel', ([id], _, b) => call('order_cancel', { ...b, id })),
+
   // Mesas
   r('GET', '/api/orders/tables', () => call('tables_list')),
   r('GET', '/api/orders/tables/all', () => call('tables_all')),

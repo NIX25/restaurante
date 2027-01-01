@@ -19,12 +19,16 @@ export function can(session: Pick<SessionView, 'permissions'>, permission: strin
  * Entradas visibles para la sesión: Cuentas con `core.tabs.read` (cocina y barra no la tienen), Caja con
  * `core.cash.manage` y las del menú de la sesión (el servidor ya filtra módulos activos). Máximo 5.
  */
-export function navEntries(session: Pick<SessionView, 'permissions' | 'menu'>): NavEntry[] {
+export function navEntries(
+  session: Pick<SessionView, 'permissions' | 'menu'> & { modules?: readonly string[] },
+): NavEntry[] {
+  // Una tienda (módulo Pedidos) no trabaja con cuentas de mesa ni jornada de caja.
+  const shop = session.modules?.includes('counter') ?? false;
   // Los módulos activos van primero: son la actividad principal del negocio (orders: Mesas).
   return [
     ...session.menu.map((m) => ({ href: m.path, label: m.label })),
-    ...(can(session, TABS_PERMISSION) ? [{ href: '/tabs', label: 'Cuentas' }] : []),
-    ...(can(session, CASH_PERMISSION) ? [{ href: '/caja', label: 'Caja' }] : []),
+    ...(!shop && can(session, TABS_PERMISSION) ? [{ href: '/tabs', label: 'Cuentas' }] : []),
+    ...(!shop && can(session, CASH_PERMISSION) ? [{ href: '/caja', label: 'Caja' }] : []),
     ...(can(session, OWNER_PERMISSION) ? [{ href: '/negocio', label: 'Negocio' }] : []),
   ].slice(0, 5);
 }

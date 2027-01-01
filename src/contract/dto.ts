@@ -145,6 +145,8 @@ export interface ItemView {
   comboChoiceId: string | null;
   quantity: number;
   unitPrice: string;
+  /** Descuento de la línea (pedidos de tienda); "0.00" si no tiene. */
+  discount: string;
   lineTotal: string;
   note: string | null;
   status: string;

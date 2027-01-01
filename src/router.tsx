@@ -4,6 +4,9 @@ import { SessionGate } from './boot/BootGate';
 import { Loading, ScreenCrashed } from './boot/screens';
 import { AppShell } from './layout/AppShell';
 import { CASH_PERMISSION, TABS_PERMISSION } from './layout/nav';
+import { NewOrder } from './modules/counter/new-order';
+import { OrderDetail } from './modules/counter/order-detail';
+import { OrdersScreen } from './modules/counter/orders-screen';
 import { TablesScreen } from './modules/orders/tables-screen';
 import { PrepScreen } from './modules/prep/prep-screen';
 import { RequireCharge, RequireModule, RequirePermission } from './screens/guards';
@@ -90,6 +93,21 @@ export function createRouter() {
                         </RequirePermission>
                       ),
                     },
+                  ],
+                },
+                {
+                  path: 'pedidos',
+                  element: (
+                    <RequireModule module="counter">
+                      <RequirePermission permission="counter.use">
+                        <Outlet />
+                      </RequirePermission>
+                    </RequireModule>
+                  ),
+                  children: [
+                    { index: true, element: <OrdersScreen /> },
+                    { path: 'nuevo', element: <NewOrder /> },
+                    { path: ':id', element: <OrderDetail /> },
                   ],
                 },
                 {

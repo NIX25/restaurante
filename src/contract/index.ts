@@ -11,6 +11,7 @@ export const MODULE_IDS = [
   'prep',
   'timer',
   'stock',
+  'counter',
   'events',
   'recipes',
   'shop',

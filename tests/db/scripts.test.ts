@@ -4,6 +4,7 @@ import { dlgCatalog } from '../../scripts/data/dlg-catalog';
 import { dlgTables, dlgTimedResources, dlgTimerComboRules } from '../../scripts/data/dlg-tables';
 import { CatalogSeeder } from '../../scripts/lib/catalog-seed';
 import type { Executor } from '../../scripts/lib/executor';
+import { auditIsolation } from '../../scripts/lib/audit';
 import { MigrationRunner, readMigrations } from '../../scripts/lib/migrations';
 
 // Mismo arranque que tests/db/harness.ts, pero las migraciones las corre el script real.
@@ -76,5 +77,28 @@ describe('semilla de DLG', () => {
     const options = await db.query('select 1 from app.combo_choice_options');
     expect(options).toHaveLength(6);
     await expect(new CatalogSeeder(db).seed('dlg', data)).rejects.toThrow(/ya tiene productos/);
+  });
+});
+
+describe('auditoría de aislamiento', () => {
+  it('todas las tablas de negocio tienen business_id, RLS, referencias compuestas y nada expuesto', async () => {
+    const report = await auditIsolation(db);
+    expect(report.problems).toEqual([]);
+    expect(report.checked.tables).toBeGreaterThan(25);
+  });
+
+  it('detecta una tabla mal hecha', async () => {
+    await db.exec(
+      'create table app.mala_tabla (id int); grant select on app.mala_tabla to authenticated;',
+    );
+    const report = await auditIsolation(db);
+    expect(report.problems).toEqual(
+      expect.arrayContaining([
+        'app.mala_tabla: sin RLS',
+        'app.mala_tabla: sin business_id',
+        'app.mala_tabla: authenticated tiene SELECT',
+      ]),
+    );
+    await db.exec('drop table app.mala_tabla');
   });
 });

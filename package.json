@@ -21,7 +21,8 @@
     "db:migrate": "node scripts/db.ts migrate",
     "db:status": "node scripts/db.ts status",
     "db:bootstrap": "node scripts/db.ts bootstrap",
-    "db:seed-dlg": "node scripts/db.ts seed-dlg"
+    "db:seed-dlg": "node scripts/db.ts seed-dlg",
+    "db:audit": "node scripts/db.ts audit"
   },
   "prettier": {
     "singleQuote": true,
