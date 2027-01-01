@@ -159,7 +159,15 @@ export function StockScreen() {
       {stockSections(data ?? []).map(({ title, items }) => {
         return (
           <div key={title} className="flex flex-col">
-            <h2 className="font-display text-2xl italic">{title}</h2>
+            <h2
+              className={
+                shop
+                  ? 'mt-2 border-b border-accent pb-1 font-display text-2xl text-accent'
+                  : 'font-display text-2xl italic'
+              }
+            >
+              {title}
+            </h2>
             <ul className="flex flex-col divide-y divide-sand">
               {items.map((item) => {
                 const key = `${item.kind}:${item.id}`;
