@@ -6,12 +6,10 @@ import { ApiError } from '../api/client';
 import { useResource } from '../api/use-resource';
 import { useAuth } from '../auth/auth-provider';
 import { LoginScreen } from '../auth/LoginScreen';
+import { asset, rememberBrand } from './brand';
 import { BusinessContext, SessionContext, useBusiness } from './contexts';
 import { BusinessPicker, RedeemCode } from './entry-screens';
 import { Loading, NoRole, Unavailable } from './screens';
-
-/** Los logos viven en public/: en GitHub Pages la app está bajo /<repo>/ (BASE_URL). */
-const asset = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;
 
 /** Logo del negocio o, si no tiene, su nombre en Fraunces. */
 export function BusinessBrand({ className = 'h-20' }: { className?: string }) {
@@ -86,6 +84,8 @@ function StaffStep({ businessId, onLeft }: { businessId: string; onLeft: () => v
     if (!data) return;
     applyBusinessTheme(data.business.theme);
     document.title = data.business.name;
+    // El próximo login en este dispositivo ya muestra el logo y los colores del negocio.
+    rememberBrand(data.business);
   }, [data]);
 
   if (
