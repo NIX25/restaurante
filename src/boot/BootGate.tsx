@@ -74,7 +74,9 @@ function BusinessStep({ userId }: { userId: string }) {
 
 function StaffStep({ businessId, onLeft }: { businessId: string; onLeft: () => void }) {
   const { api, auth } = useAuth();
-  const { data, error, reload } = useResource(`session:${businessId}`, (signal) =>
+  // El negocio que viaja en la cabecera es parte de la clave: si se corrige, la sesión se vuelve a pedir.
+  const header = useSyncExternalStore(auth.subscribe, auth.current);
+  const { data, error, reload } = useResource(`session:${businessId}:${header ?? ''}`, (signal) =>
     api.get<SessionView>('/api/session', { signal }),
   );
   const business = useMemo(

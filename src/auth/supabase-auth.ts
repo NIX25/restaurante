@@ -40,7 +40,8 @@ export class SupabaseAuth implements AuthProvider {
   readonly #listeners = new Set<() => void>();
   readonly #ready: Promise<void>;
   #userId: string | null = null;
-  #business: string | null;
+  /** Negocio elegido por la cuenta que está dentro; se guarda por cuenta, nunca se hereda de otra. */
+  #business: string | null = null;
 
   constructor(
     client: SupabaseClient,
@@ -48,8 +49,8 @@ export class SupabaseAuth implements AuthProvider {
   ) {
     this.#client = client;
     this.#storage = storage;
-    const saved = storage.getItem(BUSINESS_KEY);
-    this.#business = saved && UUID.test(saved) ? saved : null;
+    // Versión anterior: un solo negocio guardado para todas las cuentas del dispositivo.
+    storage.removeItem(BUSINESS_KEY);
     this.#ready = client.auth
       .getSession()
       .then(({ data }) => this.#setUser(data.session?.user.id ?? null));
@@ -83,15 +84,20 @@ export class SupabaseAuth implements AuthProvider {
       : 'La cuenta no se pudo activar sin correo. Pide al dueño que revise la configuración.';
   }
 
+  /** Primero se cierra la sesión: así ninguna pantalla de esa cuenta vuelve a elegir su negocio. */
   async signOut(): Promise<void> {
-    this.chooseBusiness(null);
     await this.#client.auth.signOut();
+    this.#setUser(null);
   }
 
   chooseBusiness(id: string | null): void {
-    this.#business = id && UUID.test(id) ? id : null;
-    if (this.#business) this.#storage.setItem(BUSINESS_KEY, this.#business);
-    else this.#storage.removeItem(BUSINESS_KEY);
+    if (!this.#userId) return;
+    const next = id && UUID.test(id) ? id : null;
+    if (next === this.#business) return;
+    this.#business = next;
+    const key = `${BUSINESS_KEY}.${this.#userId}`;
+    if (next) this.#storage.setItem(key, next);
+    else this.#storage.removeItem(key);
     this.#notify();
   }
 
@@ -103,6 +109,8 @@ export class SupabaseAuth implements AuthProvider {
   #setUser(id: string | null): void {
     if (id === this.#userId) return;
     this.#userId = id;
+    const saved = id ? this.#storage.getItem(`${BUSINESS_KEY}.${id}`) : null;
+    this.#business = saved && UUID.test(saved) ? saved : null;
     this.#notify();
   }
 
