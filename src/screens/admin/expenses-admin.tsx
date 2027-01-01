@@ -134,6 +134,10 @@ function Categories({
 }) {
   const { api } = useAuth();
   const [name, setName] = useState('');
+  // Las quitadas no ocupan espacio: se ven solo si se piden (nada se borra).
+  const [showRemoved, setShowRemoved] = useState(false);
+  const removed = categories.filter((c) => !c.active);
+  const listed = showRemoved ? categories : categories.filter((c) => c.active);
   const add = useAction(async () => {
     await api.post('/api/core/expense-categories', { name: name.trim() });
     setName('');
@@ -149,7 +153,7 @@ function Categories({
         Categorías
       </h2>
       <ul className="flex flex-col divide-y divide-sand">
-        {categories.map((c) => (
+        {listed.map((c) => (
           <li key={c.id} className="flex items-center justify-between py-1">
             <span className={c.active ? '' : 'text-ink-soft line-through'}>{c.name}</span>
             <Button variant="quiet" disabled={toggle.pending} onClick={() => void toggle.run(c)}>
@@ -158,6 +162,11 @@ function Categories({
           </li>
         ))}
       </ul>
+      {removed.length > 0 && (
+        <Button variant="quiet" className="w-fit" onClick={() => setShowRemoved((v) => !v)}>
+          {showRemoved ? 'Ocultar las quitadas' : `Ver quitadas (${removed.length})`}
+        </Button>
+      )}
       <div className="flex items-end gap-2">
         <Field
           className="flex-1"

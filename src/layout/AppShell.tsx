@@ -56,7 +56,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-6 border-b border-bark bg-paper px-4 py-2 md:py-0 md:pl-10 md:pr-6">
-        <BusinessBrand className="h-9 shrink-0 md:my-2.5" />
+        <BusinessBrand className="h-12 shrink-0 md:my-2 md:h-14" />
         <div className="hidden min-w-0 flex-1 self-stretch md:flex">
           <BottomNav items={items} link={RouterLink} layout="top" />
         </div>
