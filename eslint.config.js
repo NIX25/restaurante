@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['**/dist/**', '**/node_modules/**', '**/coverage/**']),
+  globalIgnores(['**/dist/**', '**/node_modules/**', '**/coverage/**', 'scripts/tools/**']),
   js.configs.recommended,
   tseslint.configs.recommended,
   { languageOptions: { globals: globals.node }, rules: { 'no-console': 'error' } },
