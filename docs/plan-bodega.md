@@ -1,6 +1,6 @@
 # Plan: Bodega (lista de compras con ingreso a existencias)
 
-Pedido de Kevin, 2027-01-01. Estado: **implementado; migración aplicada, front sin publicar**
+Pedido de Kevin, 2027-01-01. Estado: **publicado en DLG**
 (migración `0015_purchase_requests.sql`).
 
 ## Qué pidió
