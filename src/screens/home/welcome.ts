@@ -16,6 +16,7 @@ const HINTS: Readonly<Record<string, string>> = {
   '/tabs': 'Las cuentas abiertas: agrega pedidos o revisa lo que va.',
   '/preparacion': 'Lo que falta preparar, en orden de llegada.',
   '/caja': 'Abre la jornada, cobra y haz el corte.',
+  '/negocio/existencias/bodega': 'Anota lo que hace falta comprar.',
   '/negocio': 'Productos, personal, gastos y reportes.',
 };
 

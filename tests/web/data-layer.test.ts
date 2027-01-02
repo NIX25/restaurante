@@ -44,6 +44,21 @@ describe('rutas → funciones de la base', () => {
     ).toBe('stock_purchase');
   });
 
+  it('bodega: comprar y quitar usan el id de la solicitud', () => {
+    expect(resolveRoute('POST', `/api/stock/requests/${ID}/buy`, { packs: 2 })).toEqual({
+      rpc: 'purchase_request_buy',
+      args: { packs: 2, id: ID },
+    });
+    expect(resolveRoute('POST', `/api/stock/requests/${ID}/cancel`, {})).toEqual({
+      rpc: 'purchase_request_cancel',
+      args: { id: ID },
+    });
+    expect(resolveRoute('POST', '/api/stock/requests', { quantity: 1 })?.rpc).toBe(
+      'purchase_request_save',
+    );
+    expect(resolveRoute('GET', '/api/stock/warehouse', undefined)?.rpc).toBe('warehouse');
+  });
+
   it('rutas fijas no se confunden con las de id; lo desconocido da null', () => {
     expect(resolveRoute('GET', '/api/orders/tables/all', undefined)?.rpc).toBe('tables_all');
     expect(resolveRoute('GET', '/api/core/cash-closures/current', undefined)?.rpc).toBe(

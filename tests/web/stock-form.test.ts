@@ -45,7 +45,6 @@ describe('validatePurchase', () => {
 
   it('builds a pack purchase; the server computes the total', () => {
     expect(validatePurchase(box).body).toEqual({
-      type: 'purchase',
       packs: 1,
       unitsPerPack: 24,
       packPrice: '300.00',

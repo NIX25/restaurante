@@ -3,7 +3,7 @@ import { Outlet, createHashRouter } from 'react-router';
 import { SessionGate } from './boot/BootGate';
 import { Loading, ScreenCrashed } from './boot/screens';
 import { AppShell } from './layout/AppShell';
-import { CASH_PERMISSION, TABS_PERMISSION } from './layout/nav';
+import { CASH_PERMISSION, REQUEST_PERMISSION, TABS_PERMISSION } from './layout/nav';
 import { NewOrder } from './modules/counter/new-order';
 import { OrderDetail } from './modules/counter/order-detail';
 import { OrdersScreen } from './modules/counter/orders-screen';
@@ -21,6 +21,9 @@ import { TabsList } from './screens/tabs-list';
 // Pantallas del dueño: se descargan al abrirlas (el celular del mesero no las necesita).
 const BoxPurchase = lazy(() =>
   import('./screens/admin/stock/box-purchase').then((m) => ({ default: m.BoxPurchase })),
+);
+const WarehouseScreen = lazy(() =>
+  import('./screens/admin/stock/warehouse-screen').then((m) => ({ default: m.WarehouseScreen })),
 );
 const AuditScreen = lazy(() =>
   import('./screens/admin/audit-screen').then((m) => ({ default: m.AuditScreen })),
@@ -178,6 +181,16 @@ export function createRouter() {
                         <RequireModule module="stock">
                           <RequirePermission permission="stock.read">
                             <StockScreen />
+                          </RequirePermission>
+                        </RequireModule>
+                      ),
+                    },
+                    {
+                      path: 'existencias/bodega',
+                      element: (
+                        <RequireModule module="stock">
+                          <RequirePermission permission={REQUEST_PERMISSION}>
+                            <WarehouseScreen />
                           </RequirePermission>
                         </RequireModule>
                       ),

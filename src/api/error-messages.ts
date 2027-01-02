@@ -32,6 +32,7 @@ const messages: Record<string, string> = {
   future_occurred_at: 'La hora no puede ser futura.',
   no_cash_closure_for_time: 'No hay jornada para esa hora.',
   name_taken: 'Ese nombre ya existe.',
+  request_closed: 'Eso ya se compró o se quitó de la lista. Actualiza la pantalla.',
   purchase_voided: 'Esa compra ya estaba anulada.',
   purchase_not_latest: 'Solo se puede anular la última compra de este artículo.',
   purchase_counted: 'Ya se contó después de esa compra: corrige con un conteo.',

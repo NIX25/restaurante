@@ -59,7 +59,6 @@ export interface PurchaseDraft {
 }
 
 export interface PurchaseBody {
-  type: 'purchase';
   packs: number;
   unitsPerPack: number;
   packPrice: string;
@@ -115,7 +114,6 @@ export function validatePurchase(draft: PurchaseDraft): {
   return {
     errors,
     body: {
-      type: 'purchase',
       packs: count,
       unitsPerPack,
       packPrice: price,
@@ -173,10 +171,10 @@ export function eachText(unit: SupplyUnit): string {
  * Secciones de Existencias: una por categoría de producto, en el orden en que llegan (el de las
  * categorías del negocio), y al final los insumos.
  */
-export function stockSections(
-  items: readonly StockItemView[],
-): { title: string; items: StockItemView[] }[] {
-  const sections = new Map<string, StockItemView[]>();
+export function stockSections<T extends Pick<StockItemView, 'kind' | 'category'>>(
+  items: readonly T[],
+): { title: string; items: T[] }[] {
+  const sections = new Map<string, T[]>();
   for (const item of items.filter((i) => i.kind === 'product')) {
     const title = item.category ?? 'Productos';
     sections.set(title, [...(sections.get(title) ?? []), item]);

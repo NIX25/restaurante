@@ -21,6 +21,13 @@ describe('navEntries', () => {
     ]);
   });
 
+  it('shows Bodega only to who can request but has no access to Existencias', () => {
+    const warehouse = { href: '/negocio/existencias/bodega', label: 'Bodega' };
+    expect(navEntries({ permissions: ['stock.request'], menu: [] })).toEqual([warehouse]);
+    expect(navEntries({ permissions: ['stock.request', 'stock.read'], menu: [] })).toEqual([]);
+    expect(navEntries({ permissions: [], menu: [] })).toEqual([]);
+  });
+
   it('caps the navigation at five entries', () => {
     const many = Array.from({ length: 7 }, (_, i) => ({ ...menu[0]!, path: `/m${i}` }));
     expect(navEntries({ permissions: ['core.tabs.read'], menu: many })).toHaveLength(5);

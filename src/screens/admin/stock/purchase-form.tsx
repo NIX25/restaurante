@@ -1,5 +1,5 @@
 import type { ExpenseCategoryView } from '@/contract';
-import type { StockItemView } from '@/contract/stock';
+import type { StockItemRef } from '@/contract/stock';
 import { unitName } from '@/contract/stock-units';
 import { Button, Field, SelectField, formatMoney } from '@/ui';
 import { useState } from 'react';
@@ -71,12 +71,17 @@ export function Choice<T extends string | boolean>({
   );
 }
 
-/** Compra con su precio: entra a existencias y queda como gasto en la categoría elegida. */
+/**
+ * Compra con su precio: entra a existencias y queda como gasto en la categoría elegida. Con `request`
+ * cierra esa solicitud de Bodega, y si llegó menos pregunta qué hacer con lo que faltó.
+ */
 export function PurchaseForm({
   item,
+  request,
   onDone,
 }: {
-  item: StockItemView;
+  item: StockItemRef;
+  request?: { id: string; requestedQuantity: number };
   onDone: (message: string) => void;
 }) {
   const { api } = useAuth();
@@ -84,7 +89,11 @@ export function PurchaseForm({
   const session = useSession();
   const shop = useIsShop();
   const canUseStoredMoney = can(session, 'core.expenses.manage');
-  const [draft, setDraft] = useState<PurchaseDraft>(() => emptyPurchase(!shop));
+  const [draft, setDraft] = useState<PurchaseDraft>(() => ({
+    ...emptyPurchase(!shop),
+    ...(request ? { mode: 'unit', count: String(request.requestedQuantity) } : {}),
+  }));
+  const [keepRemaining, setKeepRemaining] = useState(true);
   const [tried, setTried] = useState(false);
   const { data: categories } = useResource('expense-categories', (signal) =>
     api.get<ExpenseCategoryView[]>('/api/core/expense-categories', { signal }),
@@ -93,10 +102,18 @@ export function PurchaseForm({
   const { body, errors } = validatePurchase(draft);
   const shown = tried ? errors : {};
   const preview = purchasePreview(draft);
+  const missing = request && preview ? request.requestedQuantity - preview.units : 0;
   const money = (amount: string) => formatMoney(amount, business.currency);
   const save = useAction(async () => {
     if (!body || !preview) return;
-    await api.post(`${itemPath(item)}/movements`, body);
+    if (request) {
+      await api.post(`/api/stock/requests/${request.id}/buy`, {
+        ...body,
+        keepRemaining: missing > 0 && keepRemaining,
+      });
+    } else {
+      await api.post(`${itemPath(item)}/movements`, { type: 'purchase', ...body });
+    }
     const amount = amountText(preview.units, item.unit);
     onDone(`${item.name}: compra de ${amount} por ${money(preview.total)} anotada.`);
   });
@@ -154,6 +171,18 @@ export function PurchaseForm({
           Entran <strong>{amountText(preview.units, item.unit)}</strong> por{' '}
           <strong>{money(preview.total)}</strong>, {money(preview.perUnit)} {eachText(item.unit)}.
         </p>
+      )}
+      {missing > 0 && (
+        <Choice
+          label={`Pidieron ${amountText(request?.requestedQuantity ?? 0, item.unit)}: lo que falta (${missing})`}
+          showLabel
+          options={[
+            { value: true, label: 'Sigue pendiente' },
+            { value: false, label: 'Ya no hace falta' },
+          ]}
+          value={keepRemaining}
+          onChange={setKeepRemaining}
+        />
       )}
       <SelectField
         label="Gasto"

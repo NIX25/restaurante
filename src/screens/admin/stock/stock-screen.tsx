@@ -8,7 +8,7 @@ import { useResource } from '../../../api/use-resource';
 import { useAuth } from '../../../auth/auth-provider';
 import { useBusiness, useSession } from '../../../boot/contexts';
 import { BackLink } from '../../../layout/BackLink';
-import { can } from '../../../layout/nav';
+import { REQUEST_PERMISSION, WAREHOUSE_PATH, can } from '../../../layout/nav';
 import { ItemPanel, type PanelTab } from './item-panel';
 import { CostLine } from './cost-line';
 import { stockSections, type StockAction } from './stock-form';
@@ -120,11 +120,16 @@ export function StockScreen() {
               : 'Compras y mermas de bebidas e insumos.'
         }
       />
-      {(can(session, 'stock.count') || can(session, 'stock.costs')) && (
+      {['stock.count', 'stock.costs', REQUEST_PERMISSION].some((p) => can(session, p)) && (
         <nav aria-label="Existencias" className="flex flex-wrap gap-2">
           {shop && can(session, 'stock.record') && (
             <Link to="/negocio/compras" className={linkClass}>
               Registrar caja
+            </Link>
+          )}
+          {can(session, REQUEST_PERMISSION) && (
+            <Link to={WAREHOUSE_PATH} className={linkClass}>
+              Bodega
             </Link>
           )}
           {!shop && can(session, 'stock.count') && (

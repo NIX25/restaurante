@@ -152,6 +152,12 @@ const ROUTES: readonly Route[] = [
     call('stock_product_minimum', { ...b, id }),
   ),
   r('POST', '/api/stock/closures', (_, __, b) => call('stock_close_week', b)),
+  r('GET', '/api/stock/warehouse', () => call('warehouse')),
+  r('POST', '/api/stock/requests', (_, __, b) => call('purchase_request_save', b)),
+  r('POST', '/api/stock/requests/:id/cancel', ([id]) => call('purchase_request_cancel', { id })),
+  r('POST', '/api/stock/requests/:id/buy', ([id], _, b) =>
+    call('purchase_request_buy', { ...b, id }),
+  ),
   r('GET', '/api/stock/report', () => call('stock_report')),
   r('GET', '/api/stock/report/margins', (_, q) => call('stock_margins', q)),
 ];

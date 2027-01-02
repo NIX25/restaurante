@@ -6,7 +6,7 @@ import { useAction } from '../../../api/use-action';
 import { useAuth } from '../../../auth/auth-provider';
 import { parseUnits } from './stock-form';
 
-const unitOptions = SUPPLY_UNITS.map((unit) => ({ value: unit, label: unitName(unit, 1) }));
+export const unitOptions = SUPPLY_UNITS.map((unit) => ({ value: unit, label: unitName(unit, 1) }));
 
 /** Insumo nuevo: nombre, en qué se cuenta y desde cuánto pedir más. */
 export function NewSupplyForm({ onDone }: { onDone: (message: string | null) => void }) {

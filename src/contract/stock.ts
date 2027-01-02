@@ -48,6 +48,42 @@ export interface StockMovementView {
   occurredAt: string;
 }
 
+/** Lo que se necesita de un artículo para pedirlo o comprarlo. */
+export type StockItemRef = Pick<StockItemView, 'kind' | 'id' | 'name' | 'unit'>;
+
+/** Un artículo en Bodega: sin precios ni costos, lo ve todo el personal. */
+export interface WarehouseItemView extends StockItemRef {
+  category: string | null;
+  quantity: number;
+  /** Cuánto falta para llegar al mínimo; 0 si no hace falta. */
+  suggested: number;
+}
+
+/** Algo que hay que comprar, o que ya se compró. */
+export interface PurchaseRequestView {
+  id: string;
+  status: 'pending' | 'bought' | 'cancelled';
+  kind: StockItemKind;
+  itemId: string;
+  name: string;
+  unit: SupplyUnit;
+  requestedQuantity: number;
+  /** Lo que entró a existencias; null si todavía no se compra. */
+  boughtQuantity: number | null;
+  note: string | null;
+  /** Nombre de quien lo pidió (o cambió la cantidad) la última vez. */
+  requestedBy: string;
+  requestedAt: string;
+  resolvedAt: string | null;
+}
+
+/** Bodega: qué se puede pedir, qué falta comprar y lo último comprado. */
+export interface WarehouseView {
+  items: WarehouseItemView[];
+  pending: PurchaseRequestView[];
+  recent: PurchaseRequestView[];
+}
+
 /** Resultado de un conteo: lo esperado, lo contado y el ajuste que quedó registrado. */
 export interface StockCountView {
   expected: number;

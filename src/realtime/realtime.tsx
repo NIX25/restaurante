@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useBusiness } from '../boot/contexts';
 
-export type ChangeTopic = 'tabs' | 'tables' | 'timer' | 'prep' | 'cash' | 'catalog';
+export type ChangeTopic = 'tabs' | 'tables' | 'timer' | 'prep' | 'cash' | 'catalog' | 'stock';
 
 type Listener = (topic: string) => void;
 
