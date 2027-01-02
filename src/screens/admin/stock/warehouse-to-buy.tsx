@@ -46,7 +46,7 @@ function PendingRow({ request, onDone }: { request: PurchaseRequestView; onDone:
       <div className="flex flex-wrap gap-2">
         {canBuy && (
           <Button variant="secondary" aria-expanded={buying} onClick={() => setBuying(!buying)}>
-            {buying ? 'Cerrar' : 'Ya se compró'}
+            {buying ? 'Cerrar' : 'Marcar como comprado'}
           </Button>
         )}
         <Button variant="quiet" disabled={cancel.pending} onClick={() => void cancel.run()}>
@@ -70,8 +70,16 @@ function PendingRow({ request, onDone }: { request: PurchaseRequestView; onDone:
 /** Vista Por comprar: lo pendiente y, debajo, lo último que entró. */
 export function WarehouseToBuy({ data, onDone }: { data: WarehouseView; onDone: Done }) {
   const day = useDay();
+  const canBuy = can(useSession(), 'stock.record');
   return (
     <>
+      {data.pending.length > 0 && (
+        <p className="text-sm text-ink-soft">
+          {canBuy
+            ? 'Al marcar algo como comprado anotas cuánto llegó y su precio.'
+            : 'Lo comprado y su precio los anota la caja o el dueño, con su cuenta.'}
+        </p>
+      )}
       {data.pending.length === 0 ? (
         <p className="text-ink-soft">No hay nada por comprar.</p>
       ) : (

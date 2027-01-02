@@ -6,12 +6,12 @@ import type {
 } from '@/contract/stock';
 import { withUnit } from '@/contract/stock-units';
 import { Button, Field, SelectField } from '@/ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAction } from '../../../api/use-action';
 import { useAuth } from '../../../auth/auth-provider';
 import { parseUnits, stockSections } from './stock-form';
 import { unitOptions } from './supply-form';
-import { searchItems, similarItems } from './warehouse';
+import { closestItems, similarItems } from './warehouse';
 
 type Done = (message: string) => void;
 
@@ -139,10 +139,13 @@ function ItemRow({
 function NewItem({
   items,
   initialName,
+  onPick,
   onDone,
 }: {
   items: readonly WarehouseItemView[];
   initialName: string;
+  /** Era uno que ya existía: se pide ese. */
+  onPick: (item: WarehouseItemView) => void;
   onDone: Done;
 }) {
   const [name, setName] = useState(initialName);
@@ -166,10 +169,16 @@ function NewItem({
         />
       </div>
       {similar.length > 0 && (
-        <p role="status" className="border-l-2 border-danger pl-3 text-sm">
-          Ya hay algo parecido: <strong>{similar.map((i) => i.name).join(', ')}</strong>. Si es lo
-          mismo, pídelo desde la lista.
-        </p>
+        <div role="status" className="flex flex-col gap-2 border-l-2 border-danger pl-3">
+          <p className="text-sm">Ya hay algo parecido. Si es lo mismo, tócalo para pedirlo:</p>
+          <div className="flex flex-wrap gap-2">
+            {similar.map((i) => (
+              <Button key={i.id} variant="secondary" onClick={() => onPick(i)}>
+                {i.name}
+              </Button>
+            ))}
+          </div>
+        </div>
       )}
       <RequestForm
         target={{ newSupply: { name: name.trim(), unit } }}
@@ -188,52 +197,83 @@ export function WarehouseRequest({ data, onDone }: { data: WarehouseView; onDone
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const found = searchItems(data.items, query);
-  const done: Done = (message) => {
+  const searchBox = useRef<HTMLFormElement>(null);
+  const text = query.trim();
+  // Buscando: una sola lista con lo más parecido arriba. Sin buscar: todo, por secciones.
+  const sections = text
+    ? [{ title: 'Lo más parecido', items: closestItems(data.items, text) }]
+    : stockSections(data.items);
+  const found = sections.flatMap((s) => s.items);
+  const search = (next: string) => {
+    setQuery(next);
     setOpen(null);
     setAdding(false);
-    setQuery('');
+  };
+  const pick = (item: WarehouseItemView) => {
+    search(item.name);
+    setOpen(item.id);
+  };
+  const done: Done = (message) => {
+    search('');
+    // Listo para escribir lo siguiente sin volver a buscar el campo.
+    searchBox.current?.querySelector('input')?.focus();
     onDone(message);
   };
   return (
     <>
-      <Field
-        label="Buscar"
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      <form
+        ref={searchBox}
+        role="search"
+        className="sticky top-16 z-[5] bg-paper py-2 md:top-18"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const first = found[0];
+          if (text && first) setOpen(first.id);
+        }}
+      >
+        <Field
+          label="¿Qué hace falta?"
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          placeholder="Escribe el nombre: tocino, pan…"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+      </form>
       {found.length === 0 && (
         <p className="text-ink-soft">
-          {query.trim()
-            ? `No hay nada con «${query.trim()}». Agrégalo abajo.`
+          {text
+            ? `No hay nada parecido a «${text}».`
             : 'La lista está vacía: agrega lo primero que haga falta.'}
         </p>
       )}
-      {stockSections(found).map(({ title, items }) => (
-        <div key={title} className="flex flex-col">
-          <h2 className="mt-2 border-b border-accent pb-1 font-display text-2xl text-accent">
-            {title}
-          </h2>
-          <ul className="flex flex-col divide-y divide-sand">
-            {items.map((item) => (
-              <ItemRow
-                key={item.id}
-                item={item}
-                request={data.pending.find((r) => r.itemId === item.id)}
-                open={open === item.id}
-                onToggle={() => setOpen(open === item.id ? null : item.id)}
-                onDone={done}
-              />
-            ))}
-          </ul>
-        </div>
-      ))}
+      {sections
+        .filter((s) => s.items.length > 0)
+        .map(({ title, items }) => (
+          <div key={title} className="flex flex-col">
+            <h2 className="mt-2 border-b border-accent pb-1 font-display text-2xl text-accent">
+              {title}
+            </h2>
+            <ul className="flex flex-col divide-y divide-sand">
+              {items.map((item) => (
+                <ItemRow
+                  key={item.id}
+                  item={item}
+                  request={data.pending.find((r) => r.itemId === item.id)}
+                  open={open === item.id}
+                  onToggle={() => setOpen(open === item.id ? null : item.id)}
+                  onDone={done}
+                />
+              ))}
+            </ul>
+          </div>
+        ))}
       {adding ? (
-        <NewItem items={data.items} initialName={query.trim()} onDone={done} />
+        <NewItem items={data.items} initialName={text} onPick={pick} onDone={done} />
       ) : (
         <Button variant="secondary" className="w-fit" onClick={() => setAdding(true)}>
-          Agregar algo que no está
+          {text ? `Agregar «${text}» como nuevo` : 'Agregar algo que no está'}
         </Button>
       )}
     </>

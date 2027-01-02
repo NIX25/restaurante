@@ -124,19 +124,32 @@ describe('Bodega', () => {
 
     await click('Por comprar (1)');
     expect(host.textContent).toContain('Ana');
-    expect(host.textContent).not.toContain('Ya se compró');
+    expect(host.textContent).not.toContain('Marcar como comprado');
+    expect(host.textContent).toContain('los anota la caja o el dueño');
   });
 
   it('avisa de un nombre parecido al agregar algo que no está', async () => {
     await open(['stock.request']);
-    await type('Buscar', 'limones');
-    await click('Agregar algo que no está');
-    expect(host.querySelector('[role=status]')?.textContent).toContain('Limón');
+    await type('¿Qué hace falta?', 'limón criollo');
+    await click('Agregar «limón criollo» como nuevo');
+    const similar = host.querySelector<HTMLButtonElement>('[role=status] button');
+    expect(similar?.textContent).toBe('Limón');
+    await act(async () => similar?.click());
+    expect(host.textContent).not.toContain('No está en la lista');
+    expect(control('Cuánto hace falta').value).toBe('3');
+  });
+
+  it('al buscar deja solo lo más parecido y Enter abre el primero', async () => {
+    await open(['stock.request']);
+    await type('¿Qué hace falta?', 'limom');
+    expect(host.textContent).not.toContain('Carne');
+    await act(async () => control('¿Qué hace falta?').form?.requestSubmit());
+    expect(control('Cuánto hace falta').value).toBe('3');
   });
 
   it('la caja anota menos de lo pedido y lo que falta sigue pendiente', async () => {
     await open(['stock.request', 'stock.read', 'stock.record']);
-    await click('Ya se compró');
+    await click('Marcar como comprado');
     await type('Unidades', '6');
     await type('Precio de cada una', '25');
     await type('Gasto', 'c1');

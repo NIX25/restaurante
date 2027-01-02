@@ -1,15 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { searchItems, similarItems } from '../../src/screens/admin/stock/warehouse';
+import { closestItems, similarItems } from '../../src/screens/admin/stock/warehouse';
 
 const items = ['Limón', 'Tomate', 'Pan de hamburguesa', 'Carne molida', 'Ron'].map((name) => ({
   name,
 }));
 const names = (found: { name: string }[]) => found.map((i) => i.name);
 
-describe('searchItems', () => {
-  it('ignores accents and case; an empty search keeps everything', () => {
-    expect(names(searchItems(items, ' LIMON'))).toEqual(['Limón']);
-    expect(searchItems(items, '')).toHaveLength(items.length);
+describe('closestItems', () => {
+  const found = (query: string) => names(closestItems(items, query));
+
+  it('ignores accents, case and plurals, and matches while typing', () => {
+    expect(found(' LIMON')).toEqual(['Limón']);
+    expect(found('limones')).toEqual(['Limón']);
+    expect(found('tom')).toEqual(['Tomate']);
+    expect(found('hambur')).toEqual(['Pan de hamburguesa']);
+  });
+
+  it('forgives typos in long words, never in short ones', () => {
+    expect(found('tomste')).toEqual(['Tomate']);
+    expect(found('hanburgesa')).toEqual(['Pan de hamburguesa']);
+    expect(found('rum')).toEqual([]);
+    expect(found('servilletas')).toEqual([]);
+  });
+
+  it('puts the closest first and limits the list', () => {
+    const breads = ['Empanada', 'Pan de hot dog', 'Pan', 'Panela'].map((name) => ({ name }));
+    expect(names(closestItems(breads, 'pan'))).toEqual([
+      'Pan',
+      'Pan de hot dog',
+      'Panela',
+      'Empanada',
+    ]);
+    expect(closestItems(breads, 'pan', 2)).toHaveLength(2);
   });
 });
 
